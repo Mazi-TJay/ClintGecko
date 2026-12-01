@@ -115,7 +115,7 @@ fun SettingsSectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SettingsIconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, colors: ClintColors, modifier: Modifier = Modifier) {
+fun SettingsIconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, colors: ClintColors, modifier: Modifier = Modifier, iconRes: Int? = null) {
     Box(
         modifier
             .size(40.dp)
@@ -123,7 +123,11 @@ fun SettingsIconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, colo
             .background(colors.primary.copy(alpha = 0.12f)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+        if (iconRes != null) {
+            Icon(androidx.compose.ui.res.painterResource(iconRes), contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+        } else {
+            Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+        }
     }
 }
 
@@ -184,6 +188,7 @@ fun SettingsRow(
     onClick: () -> Unit,
     enabled: Boolean = true,
     selected: Boolean = false,
+    iconRes: Int? = null,
     trailing: @Composable () -> Unit = {}
 ) {
     Row(
@@ -197,7 +202,7 @@ fun SettingsRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsIconTile(icon, colors)
+        SettingsIconTile(icon, colors, iconRes = iconRes)
         Column(Modifier.weight(1f).padding(start = 16.dp, end = 12.dp)) {
             Text(title, color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)
             if (summary.isNotEmpty()) {

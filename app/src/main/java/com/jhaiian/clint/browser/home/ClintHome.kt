@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -148,7 +149,7 @@ internal fun isClintHomeUrl(url: String?): Boolean {
 
 internal class HomeSite(val url: String, val title: String, val faviconUrl: String)
 
-internal class HomeAction(val icon: ImageVector, val labelRes: Int, val onClick: () -> Unit)
+internal class HomeAction(val icon: ImageVector, val labelRes: Int, val iconRes: Int? = null, val onClick: () -> Unit)
 
 internal fun hostOf(url: String): String =
     runCatching { Uri.parse(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
@@ -410,16 +411,16 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         val showFavorites = layout.showFavorites
         val actions = layout.quickActions.map { key ->
             when (key) {
-                HOMEPAGE_ACTION_BOOKMARKS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuBookmarks() }
-                HOMEPAGE_ACTION_HISTORY -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuHistory() }
-                HOMEPAGE_ACTION_DOWNLOADS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuDownloads() }
-                HOMEPAGE_ACTION_SETTINGS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuSettings() }
-                HOMEPAGE_ACTION_EXTENSIONS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuOpenExtensionsSettings() }
-                HOMEPAGE_ACTION_PROFILES -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuOpenProfiles() }
+                HOMEPAGE_ACTION_BOOKMARKS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_bookmark) { activity.onMenuBookmarks() }
+                HOMEPAGE_ACTION_HISTORY -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_history) { activity.onMenuHistory() }
+                HOMEPAGE_ACTION_DOWNLOADS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_download) { activity.onMenuDownloads() }
+                HOMEPAGE_ACTION_SETTINGS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_settings) { activity.onMenuSettings() }
+                HOMEPAGE_ACTION_EXTENSIONS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_extensions) { activity.onMenuOpenExtensionsSettings() }
+                HOMEPAGE_ACTION_PROFILES -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_profile) { activity.onMenuOpenProfiles() }
                 else -> if (isIncognito) {
                     HomeAction(Icons.Filled.Tab, R.string.home_normal_mode) { activity.switchToTabMode(false) }
                 } else {
-                    HomeAction(Icons.Filled.VisibilityOff, R.string.incognito) { activity.switchToTabMode(true) }
+                    HomeAction(Icons.Filled.VisibilityOff, R.string.incognito, R.drawable.pui_ic_incognito) { activity.switchToTabMode(true) }
                 }
             }
         }
@@ -786,7 +787,7 @@ internal fun HomeSearchPill(
             modifier = Modifier.padding(start = 18.dp, end = if (showVoice) 6.dp else 18.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.Search,
+                painter = painterResource(R.drawable.pui_ic_search),
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(22.dp)
@@ -802,9 +803,10 @@ internal fun HomeSearchPill(
             if (showVoice) {
                 IconButton(onClick = onVoice) {
                     Icon(
-                        imageVector = Icons.Filled.Mic,
+                        painter = painterResource(R.drawable.pui_ic_mic),
                         contentDescription = stringResource(R.string.voice_search),
-                        tint = colors.iconTint
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -834,12 +836,21 @@ internal fun HomeQuickActions(actions: List<HomeAction>) {
                                 .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            if (action.iconRes != null) {
+                                Icon(
+                                    painter = painterResource(action.iconRes),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                         Text(
                             text = stringResource(action.labelRes),
@@ -885,7 +896,7 @@ internal fun HomeEmptyFavorites(onAdd: () -> Unit) {
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.Add,
+                painter = painterResource(R.drawable.pui_ic_add),
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(24.dp)
@@ -1118,12 +1129,21 @@ private fun HomeDesktopActions(actions: List<HomeAction>, perRow: Int) {
                             horizontalArrangement = Arrangement.Center,
                             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
                         ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            if (action.iconRes != null) {
+                                Icon(
+                                    painter = painterResource(action.iconRes),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Text(
                                 text = stringResource(action.labelRes),
                                 color = colors.onSurface,

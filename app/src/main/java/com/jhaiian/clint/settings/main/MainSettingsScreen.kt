@@ -60,8 +60,20 @@ private class MainSettingsItem(
     val icon: ImageVector,
     val title: String,
     val summary: String,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    val iconRes: Int? = entry.puiIconRes()
 )
+
+private fun MainSettingsEntry.puiIconRes(): Int? = when (this) {
+    MainSettingsEntry.BROWSER -> R.drawable.pui_ic_globe
+    MainSettingsEntry.LOOK_AND_FEEL -> R.drawable.pui_ic_palette
+    MainSettingsEntry.ACCESSIBILITY -> R.drawable.pui_ic_accessibility
+    MainSettingsEntry.PRIVACY -> R.drawable.pui_ic_lock
+    MainSettingsEntry.DOWNLOADS -> R.drawable.pui_ic_download
+    MainSettingsEntry.DATA_SAVER -> R.drawable.pui_ic_datasaver
+    MainSettingsEntry.MISC -> R.drawable.pui_ic_filter
+    else -> null
+}
 
 @Composable
 fun MainSettingsScreen(
@@ -184,6 +196,7 @@ private fun MainSettingsGroup(items: List<MainSettingsItem>, selectedEntry: Main
                 summary = item.summary,
                 colors = colors,
                 selected = item.entry == selectedEntry,
+                iconRes = item.iconRes,
                 onClick = item.onClick
             )
         }
@@ -254,7 +267,7 @@ private fun SettingsSearchPill(onClick: () -> Unit) {
             .padding(horizontal = 20.dp)
     ) {
         Icon(
-            androidx.compose.material.icons.Icons.Filled.Search,
+            androidx.compose.ui.res.painterResource(R.drawable.pui_ic_search),
             contentDescription = null,
             tint = colors.iconTint,
             modifier = Modifier.size(22.dp)

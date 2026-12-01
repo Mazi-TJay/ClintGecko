@@ -414,7 +414,7 @@ private fun SettingsToolbar(title: String, onBack: () -> Unit, actions: @Composa
     Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.onSurface)
+                Icon(androidx.compose.ui.res.painterResource(R.drawable.pui_ic_back), contentDescription = stringResource(R.string.back), tint = colors.onSurface, modifier = Modifier.size(22.dp))
             }
             Text(
                 title,
@@ -441,7 +441,7 @@ private fun SettingsEmptyDetailPane() {
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        androidx.compose.material.icons.Icons.Filled.Tune,
+                        androidx.compose.ui.res.painterResource(R.drawable.pui_ic_filter),
                         contentDescription = null,
                         tint = colors.primary,
                         modifier = Modifier.size(40.dp)

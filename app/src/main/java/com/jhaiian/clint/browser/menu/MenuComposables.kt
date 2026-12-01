@@ -62,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,6 +70,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -300,9 +302,10 @@ internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modi
             expanded = true
         }) {
             Icon(
-                imageVector = Icons.Filled.MoreVert,
+                painter = painterResource(R.drawable.pui_ic_more),
                 contentDescription = stringResource(R.string.menu),
-                tint = colors.iconTint
+                tint = colors.iconTint,
+                modifier = Modifier.size(22.dp)
             )
         }
 
@@ -443,9 +446,54 @@ internal class MenuEntryUi(
     val expanded: Boolean? = null,
     val badge: String? = null,
     val onClick: () -> Unit,
-    val onLongClick: (() -> Unit)? = null
+    val onLongClick: (() -> Unit)? = null,
+    val iconRes: Int? = item?.puiIconRes()
 ) {
     val active: Boolean get() = checked == true || expanded == true
+}
+
+private fun CustomizableMenuItem.puiIconRes(): Int? = when (this) {
+    CustomizableMenuItem.NEW_TAB -> R.drawable.pui_ic_add
+    CustomizableMenuItem.NEW_INCOGNITO_TAB -> R.drawable.pui_ic_incognito
+    CustomizableMenuItem.NEW_PROFILE_TAB -> R.drawable.pui_ic_profile
+    CustomizableMenuItem.SHARE -> R.drawable.pui_ic_share
+    CustomizableMenuItem.DOWNLOADS -> R.drawable.pui_ic_download
+    CustomizableMenuItem.MEDIA_CAPTURE -> R.drawable.pui_ic_video
+    CustomizableMenuItem.EXTENSIONS -> R.drawable.pui_ic_extensions
+    CustomizableMenuItem.WEBSITE_BLOCKER -> R.drawable.pui_ic_shield
+    CustomizableMenuItem.BOOKMARKS -> R.drawable.pui_ic_bookmark
+    CustomizableMenuItem.HISTORY -> R.drawable.pui_ic_history
+    CustomizableMenuItem.READER_MODE -> R.drawable.pui_ic_reader
+    CustomizableMenuItem.FIND_IN_PAGE -> R.drawable.pui_ic_search
+    CustomizableMenuItem.TRANSLATE -> R.drawable.pui_ic_translate
+    CustomizableMenuItem.DESKTOP_MODE -> R.drawable.pui_ic_desktop
+    CustomizableMenuItem.DATA_SAVER -> R.drawable.pui_ic_datasaver
+    else -> null
+}
+
+private fun MenuNavSlot.puiIconRes(): Int = when (this) {
+    MenuNavSlot.BACK -> R.drawable.pui_ic_back
+    MenuNavSlot.FORWARD -> R.drawable.pui_ic_forward
+    MenuNavSlot.HOME -> R.drawable.pui_ic_home
+    MenuNavSlot.RELOAD -> R.drawable.pui_ic_reload
+    MenuNavSlot.BOOKMARK -> R.drawable.pui_ic_bookmark
+    MenuNavSlot.SHARE -> R.drawable.pui_ic_share
+    MenuNavSlot.NEW_TAB -> R.drawable.pui_ic_add
+}
+
+@Composable
+private fun PuiMenuGlyph(
+    icon: ImageVector,
+    iconRes: Int?,
+    contentDescription: String?,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    if (iconRes != null) {
+        Icon(painter = painterResource(iconRes), contentDescription = contentDescription, tint = tint, modifier = modifier)
+    } else {
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = modifier)
+    }
 }
 
 @Composable
@@ -638,7 +686,7 @@ private fun SheetMenuLayout(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MenuFooterButton(Icons.Filled.Settings, stringResource(R.string.settings), filled = true, onClick = actions.onSettings, modifier = Modifier.weight(1f))
+            MenuFooterButton(Icons.Filled.Settings, stringResource(R.string.settings), filled = true, onClick = actions.onSettings, modifier = Modifier.weight(1f), iconRes = R.drawable.pui_ic_settings)
             MenuFooterButton(Icons.Filled.Edit, stringResource(R.string.menu_customize), filled = false, onClick = actions.onCustomize, modifier = Modifier.weight(1f))
         }
     }
@@ -691,7 +739,7 @@ private fun PopupMenuLayout(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 MenuItemRow(
-                    MenuEntryUi(null, Icons.Filled.Settings, stringResource(R.string.settings), onClick = actions.onSettings),
+                    MenuEntryUi(null, Icons.Filled.Settings, stringResource(R.string.settings), onClick = actions.onSettings, iconRes = R.drawable.pui_ic_settings),
                     height = rowHeight
                 )
             }
@@ -738,12 +786,21 @@ private fun MenuPageHeader(snapshot: BrowserMenuSnapshot, preview: Boolean, onSi
                 overflow = TextOverflow.Ellipsis
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                Icon(
-                    if (snapshot.isSecure) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                    contentDescription = null,
-                    tint = if (snapshot.isSecure) colors.secondaryText else colors.colorError,
-                    modifier = Modifier.size(13.dp)
-                )
+                if (snapshot.isSecure) {
+                    Icon(
+                        painterResource(R.drawable.pui_ic_lock),
+                        contentDescription = null,
+                        tint = colors.secondaryText,
+                        modifier = Modifier.size(13.dp)
+                    )
+                } else {
+                    Icon(
+                        Icons.Filled.LockOpen,
+                        contentDescription = null,
+                        tint = colors.colorError,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
                 Text(
                     host,
                     color = colors.secondaryText,
@@ -776,27 +833,28 @@ private fun MenuNavRow(snapshot: BrowserMenuSnapshot, actions: BrowserMenuAction
         snapshot.layout.navSlots.forEach { slot ->
             val label = stringResource(slot.titleRes())
             when (slot) {
-                MenuNavSlot.BACK -> MenuNavIcon(slot.icon(), label, snapshot.canGoBack, actions.onGoBack)
-                MenuNavSlot.FORWARD -> MenuNavIcon(slot.icon(), label, snapshot.canGoForward, actions.onGoForward)
-                MenuNavSlot.HOME -> MenuNavIcon(slot.icon(), label, true, actions.onHome)
-                MenuNavSlot.RELOAD -> MenuNavIcon(if (snapshot.isLoading) Icons.Filled.Close else slot.icon(), label, true, actions.onRefreshOrStop)
-                MenuNavSlot.BOOKMARK -> MenuNavIcon(if (snapshot.page.isBookmarked) Icons.Filled.Bookmark else slot.icon(), label, true, actions.onToggleBookmark)
-                MenuNavSlot.SHARE -> MenuNavIcon(slot.icon(), label, snapshot.isWebPage, actions.onShare)
-                MenuNavSlot.NEW_TAB -> MenuNavIcon(slot.icon(), label, true, actions.onNewTab)
+                MenuNavSlot.BACK -> MenuNavIcon(slot.icon(), label, snapshot.canGoBack, actions.onGoBack, slot.puiIconRes())
+                MenuNavSlot.FORWARD -> MenuNavIcon(slot.icon(), label, snapshot.canGoForward, actions.onGoForward, slot.puiIconRes())
+                MenuNavSlot.HOME -> MenuNavIcon(slot.icon(), label, true, actions.onHome, slot.puiIconRes())
+                MenuNavSlot.RELOAD -> MenuNavIcon(if (snapshot.isLoading) Icons.Filled.Close else slot.icon(), label, true, actions.onRefreshOrStop, if (snapshot.isLoading) R.drawable.pui_ic_close else slot.puiIconRes())
+                MenuNavSlot.BOOKMARK -> MenuNavIcon(if (snapshot.page.isBookmarked) Icons.Filled.Bookmark else slot.icon(), label, true, actions.onToggleBookmark, if (snapshot.page.isBookmarked) null else slot.puiIconRes())
+                MenuNavSlot.SHARE -> MenuNavIcon(slot.icon(), label, snapshot.isWebPage, actions.onShare, slot.puiIconRes())
+                MenuNavSlot.NEW_TAB -> MenuNavIcon(slot.icon(), label, true, actions.onNewTab, slot.puiIconRes())
             }
         }
     }
 }
 
 @Composable
-private fun RowScope.MenuNavIcon(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
+private fun RowScope.MenuNavIcon(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit, iconRes: Int? = null) {
     val colors = LocalClintColors.current
     IconButton(onClick = onClick, modifier = Modifier.weight(1f).fillMaxHeight()) {
-        Icon(
-            imageVector = icon,
+        PuiMenuGlyph(
+            icon = icon,
+            iconRes = iconRes,
             contentDescription = description,
             tint = colors.iconTint,
-            modifier = Modifier.alpha(if (enabled) 1.0f else 0.38f)
+            modifier = Modifier.size(22.dp).alpha(if (enabled) 1.0f else 0.38f)
         )
     }
 }
@@ -846,8 +904,9 @@ private fun MenuGridTile(entry: MenuEntryUi, iconBox: Dp, labels: Boolean, modif
                     .background(if (entry.active) colors.primary else colors.primary.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                PuiMenuGlyph(
                     entry.icon,
+                    entry.iconRes,
                     contentDescription = if (labels) null else entry.label,
                     tint = if (entry.active) colors.onPrimary else colors.primary,
                     modifier = Modifier.size(iconBox * 0.42f)
@@ -896,14 +955,14 @@ private fun MenuChip(entry: MenuEntryUi, compact: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(entry.icon, contentDescription = null, tint = if (entry.active) colors.onPrimary else colors.primary, modifier = Modifier.size(18.dp))
+        PuiMenuGlyph(entry.icon, entry.iconRes, contentDescription = null, tint = if (entry.active) colors.onPrimary else colors.primary, modifier = Modifier.size(18.dp))
         Text(entry.label, color = content, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         entry.badge?.let { MenuBadge(it) }
     }
 }
 
 @Composable
-private fun MenuFooterButton(icon: ImageVector, label: String, filled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun MenuFooterButton(icon: ImageVector, label: String, filled: Boolean, onClick: () -> Unit, modifier: Modifier, iconRes: Int? = null) {
     val colors = LocalClintColors.current
     val shape = RoundedCornerShape(50)
     Row(
@@ -916,7 +975,7 @@ private fun MenuFooterButton(icon: ImageVector, label: String, filled: Boolean, 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+        PuiMenuGlyph(icon, iconRes, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
         Text(
             label,
             color = colors.popupText,
@@ -983,7 +1042,7 @@ private fun MenuItemRow(entry: MenuEntryUi, height: Dp, switchStyle: Boolean = f
                     .background(colors.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(entry.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                PuiMenuGlyph(entry.icon, entry.iconRes, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
             }
             entry.badge?.let { MenuBadge(it, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp)) }
         }

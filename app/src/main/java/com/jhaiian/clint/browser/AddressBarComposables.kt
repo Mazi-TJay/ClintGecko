@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
@@ -164,7 +165,7 @@ internal fun AddressBarRow(
     ) {
         if (isIncognito) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Filled.VisibilityOff,
+                painter = painterResource(R.drawable.pui_ic_incognito),
                 contentDescription = stringResource(R.string.incognito),
                 tint = colors.iconTint,
                 modifier = Modifier.padding(end = 8.dp).size(20.dp)
@@ -180,7 +181,7 @@ internal fun AddressBarRow(
                     .clickable(onClick = onHomeClick)
             ) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.Home,
+                    painter = painterResource(R.drawable.pui_ic_home),
                     contentDescription = stringResource(R.string.home),
                     tint = colors.iconTint,
                     modifier = Modifier.size(22.dp)
@@ -282,12 +283,28 @@ internal fun AddressBarRow(
                             } else Modifier
                         )
                 ) {
-                    Icon(
-                        imageVector = if (!hasSiteInfo) androidx.compose.material.icons.Icons.Filled.Search else if (isSecure) androidx.compose.material.icons.Icons.Filled.Lock else androidx.compose.material.icons.Icons.Filled.LockOpen,
-                        contentDescription = if (hasSiteInfo) stringResource(R.string.site_info_title) else null,
-                        tint = colors.iconTint,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    if (!hasSiteInfo) {
+                        Icon(
+                            painter = painterResource(R.drawable.pui_ic_search),
+                            contentDescription = null,
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else if (isSecure) {
+                        Icon(
+                            painter = painterResource(R.drawable.pui_ic_lock),
+                            contentDescription = stringResource(R.string.site_info_title),
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.LockOpen,
+                            contentDescription = stringResource(R.string.site_info_title),
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 AnimatedContent(
                     targetState = addressBarText,
@@ -332,7 +349,7 @@ internal fun AddressBarRow(
                             )
                         } else {
                             Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Filled.Translate,
+                                painter = painterResource(R.drawable.pui_ic_translate),
                                 contentDescription = stringResource(R.string.translation_menu_translate),
                                 tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
                                 modifier = Modifier.size(20.dp)
@@ -346,31 +363,40 @@ internal fun AddressBarRow(
             val state = activity.uiState
             val shareEnabled = state.hasActiveUrl && !state.isHomePage
             TabletNavIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                painter = painterResource(R.drawable.pui_ic_back),
                 contentDescription = stringResource(R.string.back),
                 enabled = state.canGoBack,
                 onClick = { activity.navGoBack() }
             )
             TabletNavIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                painter = painterResource(R.drawable.pui_ic_forward),
                 contentDescription = stringResource(R.string.forward),
                 enabled = state.canGoForward,
                 onClick = { activity.navGoForward() }
             )
             TabletNavIconButton(
-                icon = if (state.isPageLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                painter = painterResource(if (state.isPageLoading) R.drawable.pui_ic_close else R.drawable.pui_ic_reload),
                 contentDescription = stringResource(R.string.refresh),
                 enabled = true,
                 onClick = { activity.navRefreshOrStop() }
             )
+            if (state.isBookmarked) {
+                TabletNavIconButton(
+                    icon = Icons.Filled.Bookmark,
+                    contentDescription = stringResource(R.string.content_desc_bookmark),
+                    enabled = state.hasActiveUrl,
+                    onClick = { activity.navToggleBookmark() }
+                )
+            } else {
+                TabletNavIconButton(
+                    painter = painterResource(R.drawable.pui_ic_bookmark),
+                    contentDescription = stringResource(R.string.content_desc_bookmark),
+                    enabled = state.hasActiveUrl,
+                    onClick = { activity.navToggleBookmark() }
+                )
+            }
             TabletNavIconButton(
-                icon = if (state.isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                contentDescription = stringResource(R.string.content_desc_bookmark),
-                enabled = state.hasActiveUrl,
-                onClick = { activity.navToggleBookmark() }
-            )
-            TabletNavIconButton(
-                icon = Icons.Filled.Share,
+                painter = painterResource(R.drawable.pui_ic_share),
                 contentDescription = stringResource(R.string.share_url),
                 enabled = shareEnabled,
                 onClick = { activity.onMenuShare() }
@@ -402,7 +428,7 @@ internal fun AddressBarRow(
                                     .clickable(onClick = onMediaCaptureClick)
                             ) {
                                 Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Filled.VideoLibrary,
+                                    painter = painterResource(R.drawable.pui_ic_video),
                                     contentDescription = stringResource(R.string.menu_media_capture),
                                     tint = colors.iconTint,
                                     modifier = Modifier.size(20.dp)
@@ -511,6 +537,32 @@ private fun TabletNavIconButton(
     ) {
         Icon(
             imageVector = icon,
+            contentDescription = contentDescription,
+            tint = colors.iconTint,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+private fun TabletNavIconButton(
+    painter: androidx.compose.ui.graphics.painter.Painter,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalClintColors.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(start = 6.dp)
+            .size(34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1.0f else 0.38f)
+    ) {
+        Icon(
+            painter = painter,
             contentDescription = contentDescription,
             tint = colors.iconTint,
             modifier = Modifier.size(20.dp)

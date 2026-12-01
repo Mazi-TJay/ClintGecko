@@ -1,6 +1,7 @@
 package com.jhaiian.clint.mediacapture
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -54,6 +55,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,6 +65,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -82,6 +86,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -205,6 +210,11 @@ fun MediaCaptureDialog(
         else -> stringResource(R.string.media_capture_count_label, detectedItems.size)
     }
 
+    var showPlayerPicker by remember { mutableStateOf(false) }
+    var defaultPlayerPkg by remember {
+        mutableStateOf(prefs.getString(PREF_DEFAULT_STREAM_PLAYER, "") ?: "")
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -235,7 +245,9 @@ fun MediaCaptureDialog(
                 },
                 settingsOpen = settingsOpen,
                 filterActive = sizeFilter.enabled,
-                onToggleSettings = { settingsOpen = !settingsOpen }
+                onToggleSettings = { settingsOpen = !settingsOpen },
+                hasDefaultPlayer = defaultPlayerPkg.isNotBlank(),
+                onOpenPlayerPicker = { showPlayerPicker = true }
             )
             HorizontalDivider(color = colors.popupStroke)
             if (!isYouTube) {
@@ -285,7 +297,8 @@ fun MediaCaptureDialog(
                                 selected = option.key in selected,
                                 onToggleSelect = { toggle(option.key) },
                                 onLongClick = { longPress(option.key) },
-                                onPreview = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) }
+                                onPreview = { onPreviewMediaStarted(); VideoPreviewActivity.start(context, tabId, media.id, option.audio?.id) },
+                                onSelectDefaultPlayer = { showPlayerPicker = true }
                             ) { estimatedBytes, containerExt -> onDownload(media, option.audio, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
@@ -299,7 +312,8 @@ fun MediaCaptureDialog(
                                 selected = media.id in selected,
                                 onToggleSelect = { toggle(media.id) },
                                 onLongClick = { longPress(media.id) },
-                                onPreview = { onPreviewMediaStarted(); previewMedia = media }
+                                onPreview = { onPreviewMediaStarted(); previewMedia = media },
+                                onSelectDefaultPlayer = { showPlayerPicker = true }
                             ) { estimatedBytes, containerExt -> onDownload(media, null, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
@@ -313,7 +327,8 @@ fun MediaCaptureDialog(
                                 selected = media.id in selected,
                                 onToggleSelect = { toggle(media.id) },
                                 onLongClick = { longPress(media.id) },
-                                onPreview = { previewMedia = media }
+                                onPreview = { previewMedia = media },
+                                onSelectDefaultPlayer = { showPlayerPicker = true }
                             ) { estimatedBytes, containerExt -> onDownload(media, null, detectedItems, estimatedBytes, containerExt) }
                         }
                     }
@@ -362,6 +377,17 @@ fun MediaCaptureDialog(
                 }
             }
         }
+    }
+    if (showPlayerPicker) {
+        DefaultStreamPlayerDialog(
+            selectedPackage = defaultPlayerPkg,
+            onSelect = { pkg ->
+                defaultPlayerPkg = pkg
+                prefs.edit().putString(PREF_DEFAULT_STREAM_PLAYER, pkg).apply()
+                showPlayerPicker = false
+            },
+            onDismiss = { showPlayerPicker = false }
+        )
     }
     previewMedia?.let { target ->
         when (target.kind) {
@@ -441,7 +467,9 @@ private fun MediaCaptureHeader(
     onToggleSelection: () -> Unit,
     settingsOpen: Boolean,
     filterActive: Boolean,
-    onToggleSettings: () -> Unit
+    onToggleSettings: () -> Unit,
+    hasDefaultPlayer: Boolean,
+    onOpenPlayerPicker: () -> Unit
 ) {
     val colors = LocalClintColors.current
     var sortMenuOpen by remember { mutableStateOf(false) }
@@ -475,11 +503,20 @@ private fun MediaCaptureHeader(
             }
         }
         if (showActions) {
+            IconButton(onClick = onOpenPlayerPicker, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    painterResource(R.drawable.pui_ic_video),
+                    contentDescription = "Default stream player",
+                    tint = if (hasDefaultPlayer) colors.primary else colors.iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
             IconButton(onClick = onToggleSettings, modifier = Modifier.size(40.dp)) {
                 Icon(
-                    Icons.Filled.Tune,
+                    painterResource(R.drawable.pui_ic_filter),
                     contentDescription = stringResource(R.string.media_capture_settings),
-                    tint = if (settingsOpen || filterActive) colors.primary else colors.iconTint
+                    tint = if (settingsOpen || filterActive) colors.primary else colors.iconTint,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -487,9 +524,10 @@ private fun MediaCaptureHeader(
             Box {
                 IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(40.dp)) {
                     Icon(
-                        Icons.AutoMirrored.Filled.Sort,
+                        painterResource(R.drawable.pui_ic_sort),
                         contentDescription = stringResource(R.string.downloads_sort),
-                        tint = colors.iconTint
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 DropdownMenu(
@@ -520,9 +558,10 @@ private fun MediaCaptureHeader(
         }
         IconButton(onClick = onDismiss, modifier = Modifier.size(40.dp)) {
             Icon(
-                Icons.Filled.Close,
+                painterResource(R.drawable.pui_ic_close),
                 contentDescription = stringResource(R.string.media_capture_close),
-                tint = colors.iconTint
+                tint = colors.iconTint,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -944,11 +983,90 @@ private fun MediaInfoChipView(chip: MediaInfoChip) {
     )
 }
 
+private const val PREF_DEFAULT_STREAM_PLAYER = "media_capture_default_stream_package"
+
+private data class StreamPlayerOption(val packageName: String, val label: String)
+
+private fun queryStreamPlayers(context: android.content.Context): List<StreamPlayerOption> {
+    val pm = context.packageManager
+    val probe = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(Uri.parse("https://example.com/video.mp4"), "video/*")
+    }
+    return pm.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY)
+        .asSequence()
+        .mapNotNull { info ->
+            val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            if (pkg == context.packageName) return@mapNotNull null
+            val label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+            StreamPlayerOption(pkg, label)
+        }
+        .distinctBy { it.packageName }
+        .sortedBy { it.label.lowercase() }
+        .toList()
+}
+
+@Composable
+private fun DefaultStreamPlayerDialog(
+    selectedPackage: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalClintColors.current
+    val context = LocalContext.current
+    val players = remember { queryStreamPlayers(context) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.popupBackground,
+        title = {
+            Text("Default stream player", color = colors.popupText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                val options = listOf(StreamPlayerOption("", "Ask every time")) + players
+                options.forEach { option ->
+                    val selected = option.packageName == selectedPackage
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onSelect(option.packageName) }
+                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelect(option.packageName) },
+                            colors = RadioButtonDefaults.colors(selectedColor = colors.primary)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(option.label, color = colors.popupText, fontSize = 14.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.media_capture_close), color = colors.primary)
+            }
+        }
+    )
+}
+
 private fun startExternalStream(context: android.content.Context, media: DetectedMedia) {
     val mime = media.mimeType ?: when (media.kind) {
         MediaKind.AUDIO -> "audio/*"
         MediaKind.SUBTITLE -> "text/*"
         MediaKind.VIDEO -> "video/*"
+    }
+    val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+    val defaultPkg = prefs.getString(PREF_DEFAULT_STREAM_PLAYER, "")?.trim().orEmpty()
+    if (defaultPkg.isNotEmpty()) {
+        val directIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.parse(media.url), mime)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            setPackage(defaultPkg)
+        }
+        if (runCatching { context.startActivity(directIntent) }.isSuccess) return
     }
     val intent = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(Uri.parse(media.url), mime)
@@ -976,6 +1094,7 @@ private fun MediaCaptureRow(
     onToggleSelect: () -> Unit = {},
     onLongClick: () -> Unit = {},
     onPreview: (() -> Unit)? = null,
+    onSelectDefaultPlayer: () -> Unit = {},
     onDownload: (Long?, String?) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -1021,14 +1140,14 @@ private fun MediaCaptureRow(
                 ) {
                     if (audio != null) {
                         Icon(
-                            Icons.AutoMirrored.Filled.VolumeUp,
+                            painterResource(R.drawable.pui_ic_volume_on),
                             contentDescription = null,
                             tint = colors.primary,
                             modifier = Modifier.size(12.dp)
                         )
                     } else {
                         Icon(
-                            Icons.AutoMirrored.Filled.VolumeOff,
+                            painterResource(R.drawable.pui_ic_volume_off),
                             contentDescription = stringResource(R.string.media_capture_no_audio_badge),
                             tint = colors.colorError,
                             modifier = Modifier.size(12.dp)
@@ -1084,49 +1203,68 @@ private fun MediaCaptureRow(
                 }
             }
         }
-        if (!selectionMode) Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
+        if (!selectionMode) Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .combinedClickable(
+                        onClick = { startExternalStream(context, media) },
+                        onLongClick = onSelectDefaultPlayer
+                    )
+            ) {
                 Icon(
-                    Icons.Filled.MoreVert,
-                    contentDescription = stringResource(R.string.media_capture_more_options),
-                    tint = colors.iconTint.copy(alpha = 0.7f),
+                    painterResource(R.drawable.pui_ic_play),
+                    contentDescription = stringResource(R.string.media_capture_menu_stream),
+                    tint = colors.iconTint,
                     modifier = Modifier.size(20.dp)
                 )
             }
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-                shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
-            ) {
-                ListMenuItem(Icons.Filled.PlayCircle, stringResource(R.string.media_capture_menu_stream), checked = false) {
-                    menuExpanded = false
-                    startExternalStream(context, media)
+            if (onPreview != null) {
+                IconButton(onClick = onPreview, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        painterResource(R.drawable.pui_ic_eye),
+                        contentDescription = stringResource(R.string.media_capture_menu_preview),
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                if (onPreview != null) {
-                    ListMenuItem(Icons.Filled.Visibility, stringResource(R.string.media_capture_menu_preview), checked = false) {
+            }
+            Box {
+                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        painterResource(R.drawable.pui_ic_more),
+                        contentDescription = stringResource(R.string.media_capture_more_options),
+                        tint = colors.iconTint.copy(alpha = 0.7f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    shape = PopupShape,
+                    containerColor = colors.popupBackground,
+                    border = BorderStroke(1.dp, colors.popupStroke)
+                ) {
+                    ListMenuItem(painterResource(R.drawable.pui_ic_download), stringResource(R.string.media_capture_download), checked = false) {
                         menuExpanded = false
-                        onPreview()
+                        onDownload(optionBytes, estimate?.containerExtension)
                     }
-                }
-                ListMenuItem(Icons.Filled.Download, stringResource(R.string.media_capture_download), checked = false) {
-                    menuExpanded = false
-                    onDownload(optionBytes, estimate?.containerExtension)
-                }
-                if (audio != null) {
-                    ListMenuItem(Icons.Filled.ContentCopy, stringResource(R.string.media_capture_menu_copy_audio_link), checked = false) {
+                    if (audio != null) {
+                        ListMenuItem(painterResource(R.drawable.pui_ic_copy), stringResource(R.string.media_capture_menu_copy_audio_link), checked = false) {
+                            menuExpanded = false
+                            onCopyLink(audio.url)
+                        }
+                    }
+                    ListMenuItem(painterResource(R.drawable.pui_ic_copy), stringResource(R.string.media_capture_menu_copy_link), checked = false) {
                         menuExpanded = false
-                        onCopyLink(audio.url)
+                        onCopyLink(media.url)
                     }
-                }
-                ListMenuItem(Icons.Filled.ContentCopy, stringResource(R.string.media_capture_menu_copy_link), checked = false) {
-                    menuExpanded = false
-                    onCopyLink(media.url)
-                }
-                ListMenuItem(Icons.Filled.Share, stringResource(R.string.media_capture_menu_share_link), checked = false) {
-                    menuExpanded = false
-                    shareDownloadLink(context, media.url)
+                    ListMenuItem(painterResource(R.drawable.pui_ic_share), stringResource(R.string.media_capture_menu_share_link), checked = false) {
+                        menuExpanded = false
+                        shareDownloadLink(context, media.url)
+                    }
                 }
             }
         }

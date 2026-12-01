@@ -116,3 +116,26 @@ fun ListMenuItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: S
         onClick = onClick
     )
 }
+
+@Composable
+fun ListMenuItem(painter: androidx.compose.ui.graphics.painter.Painter, label: String, checked: Boolean, onClick: () -> Unit) {
+    val colors = LocalClintColors.current
+    DropdownMenuItem(
+        text = { Text(label, color = colors.popupText, fontSize = 14.sp) },
+        leadingIcon = {
+            Icon(
+                painter, contentDescription = null,
+                tint = colors.primary, modifier = Modifier.size(20.dp).alpha(0.85f)
+            )
+        },
+        trailingIcon = if (checked) {
+            {
+                Icon(
+                    androidx.compose.material.icons.Icons.Filled.Check, contentDescription = null,
+                    tint = colors.primary, modifier = Modifier.size(18.dp)
+                )
+            }
+        } else null,
+        onClick = onClick
+    )
+}
