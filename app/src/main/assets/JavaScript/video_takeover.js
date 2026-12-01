@@ -11,7 +11,8 @@
   var want = "play", resumeTimer = 0;
   var nativePlay = HTMLMediaElement.prototype.play;
   var nativePause = HTMLMediaElement.prototype.pause;
-  var CSS = "video[data-clint-vt]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;box-sizing:border-box!important;transform:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important;visibility:visible!important;opacity:1!important}" +
+  var CSS = "video[data-clint-vt]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;box-sizing:border-box!important;transform:rotate(var(--cvt-rot,0deg)) scale(var(--cvt-zoom,1))!important;transform-origin:center center!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important;visibility:visible!important;opacity:1!important}" +
+    "video[data-clint-vt][data-clint-vt-rot=\"1\"]{left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(var(--cvt-rot,0deg)) scale(var(--cvt-zoom,1))!important}" +
     "video[data-clint-vt=fill]{object-fit:fill!important}" +
     "video[data-clint-vt=cover]{object-fit:cover!important}" +
     "video[data-clint-vt=none]{object-fit:none!important}" +
@@ -212,6 +213,9 @@
     try { delete v.pause; } catch (e) {}
     blockExit(false);
     v.removeAttribute("data-clint-vt");
+    v.removeAttribute("data-clint-vt-rot");
+    v.style.removeProperty("--cvt-zoom");
+    v.style.removeProperty("--cvt-rot");
     document.documentElement.removeAttribute("data-clint-vt-solo");
     v.controls = saved.controls;
     if (!silent) call("detached", rid);
@@ -288,7 +292,14 @@
       else if (c === "seek") v.currentTime = Math.max(0, x);
       else if (c === "skip") v.currentTime = Math.max(0, (v.currentTime || 0) + x);
       else if (c === "rate") v.playbackRate = x;
-      else if (c === "fit") { fit = String(x); v.setAttribute("data-clint-vt", fit); }
+      else if (c === "fit") { fit = String(x); v.setAttribute("data-clint-vt", fit); v.style.removeProperty("--cvt-zoom"); }
+      else if (c === "zoom") { v.style.setProperty("--cvt-zoom", String(Number(x) || 1)); }
+      else if (c === "rot") {
+        var r = ((Number(x) || 0) % 360 + 360) % 360;
+        v.style.setProperty("--cvt-rot", r + "deg");
+        if (r === 90 || r === 270) v.setAttribute("data-clint-vt-rot", "1");
+        else v.removeAttribute("data-clint-vt-rot");
+      }
       else if (c === "sub") {
         for (var j = 0; j < v.textTracks.length; j++) {
           var t = v.textTracks[j];

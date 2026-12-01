@@ -8,11 +8,14 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -179,11 +183,21 @@ class VideoPreviewActivity : ClintActivity() {
         }
         override fun setFit(fit: VideoFit) {
             video.fit = fit
+            video.zoom = 1f
             VideoPlayerSettings.saveFit(this@VideoPreviewActivity, fit)
+        }
+        override fun setZoom(scale: Float) {
+            video.zoom = scale.coerceIn(0.5f, 3.0f)
         }
         override fun enterPip() = enterPreviewPip()
         override fun playInBackground() = Unit
-        override fun toggleRotation() = toggleVideoRotation()
+        override fun toggleRotation() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && resources.configuration.smallestScreenWidthDp >= 600) {
+                video.rotationDegrees = if (video.rotationDegrees == 0f) 90f else 0f
+            } else {
+                toggleVideoRotation()
+            }
+        }
         override fun brightness(): Float = videoBrightness()
         override fun setBrightness(value: Float) = setVideoBrightness(value)
         override fun selectQuality(id: String) {
@@ -542,7 +556,7 @@ class VideoPreviewActivity : ClintActivity() {
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            PreviewSurface(exo, video.fit, video.videoWidth, video.videoHeight)
+            PreviewSurface(exo, video.fit, video.videoWidth, video.videoHeight, video.zoom, video.rotationDegrees)
             if (buffering && !hasError) {
                 CircularProgressIndicator(
                     color = colors.primary,
@@ -565,7 +579,14 @@ class VideoPreviewActivity : ClintActivity() {
 }
 
 @Composable
-private fun PreviewSurface(exo: ExoPlayer, fit: VideoFit, videoWidth: Int, videoHeight: Int) {
+private fun PreviewSurface(
+    exo: ExoPlayer,
+    fit: VideoFit,
+    videoWidth: Int,
+    videoHeight: Int,
+    zoom: Float,
+    rotationDegrees: Float
+) {
     val density = LocalDensity.current
     val surfaceModifier = when (fit) {
         VideoFit.RATIO_16_9 -> Modifier.aspectRatio(16f / 9f)
@@ -580,17 +601,23 @@ private fun PreviewSurface(exo: ExoPlayer, fit: VideoFit, videoWidth: Int, video
         VideoFit.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         else -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     }
-    Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+    val rotatedQuarter = rotationDegrees == 90f || rotationDegrees == 270f
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
+        val targetModifier = (if (rotatedQuarter) Modifier.requiredSize(maxHeight, maxWidth) else surfaceModifier)
+            .graphicsLayer(
+                scaleX = zoom,
+                scaleY = zoom,
+                rotationZ = rotationDegrees
+            )
         AndroidView(
-            factory = {
-                PlayerView(it).apply {
-                    useController = false
+            factory = { ctx ->
+                (LayoutInflater.from(ctx).inflate(R.layout.preview_player_view, null, false) as PlayerView).apply {
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
                     player = exo
                 }
             },
             update = { it.resizeMode = resizeMode },
-            modifier = surfaceModifier
+            modifier = targetModifier
         )
     }
 }

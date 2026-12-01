@@ -143,6 +143,11 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                 .onSizeChanged { barSize = it }
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+                if (activity.uiState.isMediaCaptureEnabled) {
+                    IconButton(onClick = { activity.mountMediaCaptureDialog() }) {
+                        Icon(painterResource(R.drawable.pui_ic_video), stringResource(R.string.menu_media_capture), tint = colors.iconTint, modifier = Modifier.size(22.dp))
+                    }
+                }
                 if (activity.canEnterVideoPip()) {
                     IconButton(onClick = { activity.enterVideoTakeover(pip = true) }) {
                         Icon(Icons.Rounded.PictureInPictureAlt, stringResource(R.string.video_player_popup), tint = colors.iconTint)
@@ -243,24 +248,14 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     if (locked || !gestures) return@pointerInput
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
-                        var cumulativeZoom = 1f
-                        var handled = false
                         do {
                             val event = awaitPointerEvent()
                             if (event.changes.count { it.pressed } >= 2) {
-                                cumulativeZoom *= event.calculateZoom()
-                                if (!handled && cumulativeZoom > 1.15f) {
-                                    if (video.fit != VideoFit.ZOOM) {
-                                        controller.setFit(VideoFit.ZOOM)
-                                    }
-                                    showFeedback(context.getString(VideoFit.ZOOM.label))
-                                    handled = true
-                                } else if (!handled && cumulativeZoom < 0.85f) {
-                                    if (video.fit != VideoFit.FIT) {
-                                        controller.setFit(VideoFit.FIT)
-                                    }
-                                    showFeedback(context.getString(VideoFit.FIT.label))
-                                    handled = true
+                                val zoomChange = event.calculateZoom()
+                                if (zoomChange != 1f) {
+                                    val next = (video.zoom * zoomChange).coerceIn(0.5f, 3.0f)
+                                    controller.setZoom(next)
+                                    showFeedback("${(next * 100).roundToInt()}%")
                                 }
                                 event.changes.forEach { it.consume() }
                             }

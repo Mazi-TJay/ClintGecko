@@ -156,6 +156,8 @@ internal class VideoUiState {
     var videoWidth by mutableIntStateOf(0)
     var videoHeight by mutableIntStateOf(0)
     var fit by mutableStateOf(VideoFit.FIT)
+    var zoom by mutableFloatStateOf(1f)
+    var rotationDegrees by mutableFloatStateOf(0f)
     var inPip by mutableStateOf(false)
     var qualities by mutableStateOf<List<VideoTrackOption>>(emptyList())
     var audioTracks by mutableStateOf<List<VideoTrackOption>>(emptyList())
@@ -172,6 +174,8 @@ internal class VideoUiState {
         durationMs = -1L
         bufferedMs = 0L
         rate = 1f
+        zoom = 1f
+        rotationDegrees = 0f
         videoWidth = 0
         videoHeight = 0
         qualities = emptyList()

@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -91,6 +92,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
@@ -524,7 +526,7 @@ private fun MediaCaptureHeader(
             Box {
                 IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(40.dp)) {
                     Icon(
-                        painterResource(R.drawable.pui_ic_sort),
+                        Icons.AutoMirrored.Rounded.Sort,
                         contentDescription = stringResource(R.string.downloads_sort),
                         tint = colors.iconTint,
                         modifier = Modifier.size(22.dp)
@@ -852,12 +854,30 @@ private fun formatBitrate(bitsPerSec: Long): String {
     }
 }
 
+private val GENERIC_MEDIA_NAMES = setOf(
+    "index.m3u8", "master.m3u8", "playlist.m3u8", "manifest.mpd",
+    "video.mp4", "stream.mp4", "audio.mp4", "media.mp4", "play", "stream", "video"
+)
+
 @Composable
 internal fun mediaCaptureTitle(media: DetectedMedia): String {
     media.label?.takeIf { it.isNotBlank() }?.let { return it }
+    val resolved = remember(media.url) {
+        runCatching {
+            val uri = Uri.parse(media.url)
+            val segments = uri.pathSegments.orEmpty().map { Uri.decode(it).trim() }.filter { it.isNotBlank() }
+            val last = segments.lastOrNull()
+            val parent = if (segments.size >= 2) segments[segments.size - 2] else uri.host?.removePrefix("www.")
+            when {
+                last.isNullOrBlank() -> uri.host?.removePrefix("www.")
+                last.lowercase(Locale.ROOT) in GENERIC_MEDIA_NAMES && !parent.isNullOrBlank() -> "$parent/$last"
+                else -> last
+            }
+        }.getOrNull()
+    }
+    if (!resolved.isNullOrBlank()) return resolved
     if (media.width != null && media.height != null) return "${media.width}×${media.height}"
-    val name = remember(media.url) { runCatching { Uri.parse(media.url).lastPathSegment }.getOrNull() }
-    return name?.takeIf { it.isNotBlank() } ?: media.format
+    return media.format
 }
 
 private fun mediaCaptureLanguage(media: DetectedMedia): String? {
@@ -890,6 +910,9 @@ private fun mediaCaptureInfoChips(media: DetectedMedia, estimate: HlsSegmentEsti
         }
     }
     chips += MediaInfoChip(media.format)
+    if (media.width != null && media.height != null) {
+        chips += MediaInfoChip("${media.width}×${media.height}")
+    }
     mediaCaptureLanguage(media)?.let { chips += MediaInfoChip(it) }
     mediaCaptureCodecParts(media).forEach { chips += MediaInfoChip(it) }
     media.bandwidthBitsPerSec?.takeIf { it > 0L }?.let { chips += MediaInfoChip(formatBitrate(it)) }
@@ -950,6 +973,9 @@ private fun mediaCaptureOptionDetails(video: DetectedMedia, audio: DetectedMedia
         chips += MediaInfoChip(stringResource(R.string.media_capture_estimated_size, formatFileSize(it)), MediaInfoChipKind.SIZE)
     }
     chips += MediaInfoChip(video.format)
+    if (video.width != null && video.height != null) {
+        chips += MediaInfoChip("${video.width}×${video.height}")
+    }
     (video.durationSeconds ?: audio.durationSeconds)?.takeIf { it > 0.0 }?.let { chips += MediaInfoChip(formatElapsed(it.toLong())) }
     if (video.isLive) chips += MediaInfoChip(stringResource(R.string.media_capture_live_badge), MediaInfoChipKind.ALERT)
     return MediaOptionDetails(
@@ -1163,7 +1189,9 @@ private fun MediaCaptureRow(
                     color = colors.onSurface,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (isBest) {
                     Text(
@@ -1204,16 +1232,7 @@ private fun MediaCaptureRow(
             }
         }
         if (!selectionMode) Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .combinedClickable(
-                        onClick = { startExternalStream(context, media) },
-                        onLongClick = onSelectDefaultPlayer
-                    )
-            ) {
+            IconButton(onClick = { startExternalStream(context, media) }, modifier = Modifier.size(36.dp)) {
                 Icon(
                     painterResource(R.drawable.pui_ic_play),
                     contentDescription = stringResource(R.string.media_capture_menu_stream),
@@ -1264,6 +1283,10 @@ private fun MediaCaptureRow(
                     ListMenuItem(painterResource(R.drawable.pui_ic_share), stringResource(R.string.media_capture_menu_share_link), checked = false) {
                         menuExpanded = false
                         shareDownloadLink(context, media.url)
+                    }
+                    ListMenuItem(painterResource(R.drawable.pui_ic_video), "Default stream player", checked = false) {
+                        menuExpanded = false
+                        onSelectDefaultPlayer()
                     }
                 }
             }
