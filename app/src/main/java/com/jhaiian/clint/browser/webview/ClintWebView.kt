@@ -1097,7 +1097,9 @@ class ClintWebView(
                 GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE ->
                     GeckoResult.fromValue(if (settings.mediaPlaybackRequiresUserGesture) deny else allow)
                 GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE,
-                GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS ->
+                GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS,
+                GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS,
+                GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS ->
                     GeckoResult.fromValue(allow)
                 else -> GeckoResult.fromValue(deny)
             }
@@ -1108,10 +1110,22 @@ class ClintWebView(
             permissions: Array<out String>?,
             callback: GeckoSession.PermissionDelegate.Callback
         ) {
-            val granted = permissions.orEmpty().all {
+            val requested = permissions.orEmpty().map { it }.toTypedArray()
+            val granted = requested.all {
                 ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED
             }
-            if (granted) callback.grant() else callback.reject()
+            if (granted) {
+                callback.grant()
+                return
+            }
+            val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+                .filterIsInstance<com.jhaiian.clint.browser.MainActivity>()
+                .firstOrNull()
+            if (activity != null && requested.isNotEmpty()) {
+                activity.requestGeckoAndroidPermissions(requested, callback)
+            } else {
+                callback.reject()
+            }
         }
 
         override fun onMediaPermissionRequest(

@@ -1,8 +1,16 @@
 package com.jhaiian.clint.browser
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -79,6 +87,10 @@ import androidx.compose.ui.window.PopupProperties
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.delegates.clipboardHasText
 import com.jhaiian.clint.browser.delegates.copyCurrentPageLink
+import com.jhaiian.clint.browser.delegates.navGoBack
+import com.jhaiian.clint.browser.delegates.navGoForward
+import com.jhaiian.clint.browser.delegates.navRefreshOrStop
+import com.jhaiian.clint.browser.delegates.navToggleBookmark
 import com.jhaiian.clint.browser.delegates.pasteAndGo
 import com.jhaiian.clint.browser.delegates.pasteIntoSearch
 import com.jhaiian.clint.browser.delegates.openTranslatePage
@@ -330,6 +342,40 @@ internal fun AddressBarRow(
                 }
             }
         }
+        if (LocalConfiguration.current.screenWidthDp >= 600) {
+            val state = activity.uiState
+            val shareEnabled = state.hasActiveUrl && !state.isHomePage
+            TabletNavIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                enabled = state.canGoBack,
+                onClick = { activity.navGoBack() }
+            )
+            TabletNavIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = stringResource(R.string.forward),
+                enabled = state.canGoForward,
+                onClick = { activity.navGoForward() }
+            )
+            TabletNavIconButton(
+                icon = if (state.isPageLoading) Icons.Filled.Close else Icons.Filled.Refresh,
+                contentDescription = stringResource(R.string.refresh),
+                enabled = true,
+                onClick = { activity.navRefreshOrStop() }
+            )
+            TabletNavIconButton(
+                icon = if (state.isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                contentDescription = stringResource(R.string.content_desc_bookmark),
+                enabled = state.hasActiveUrl,
+                onClick = { activity.navToggleBookmark() }
+            )
+            TabletNavIconButton(
+                icon = Icons.Filled.Share,
+                contentDescription = stringResource(R.string.share_url),
+                enabled = shareEnabled,
+                onClick = { activity.onMenuShare() }
+            )
+        }
         activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
             when (button) {
                 com.jhaiian.clint.browser.toolbar.ToolbarButton.EXTENSIONS -> {
@@ -443,6 +489,32 @@ private fun visiblePinnedExtensions(isIncognito: Boolean): List<ExtensionInfo> {
     if (pinnedIds.isEmpty()) return emptyList()
     return ClintExtensions.extensions.filter {
         it.id in pinnedIds && it.status == ExtensionStatus.ON && (!isIncognito || it.allowedInPrivate)
+    }
+}
+
+@Composable
+private fun TabletNavIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalClintColors.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .padding(start = 6.dp)
+            .size(34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1.0f else 0.38f)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = colors.iconTint,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
