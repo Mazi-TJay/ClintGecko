@@ -31,6 +31,10 @@ object PerformancePrefs {
 
     fun applyGeckoPrefs(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        runCatching { GeckoPreferenceController.setGeckoPref("browser.sessionhistory.max_total_viewers", 2, GeckoPreferenceController.PREF_BRANCH_USER) }
+        runCatching { GeckoPreferenceController.setGeckoPref("nglayout.initialpaint.delay", 0, GeckoPreferenceController.PREF_BRANCH_USER) }
+        runCatching { GeckoPreferenceController.setGeckoPref("nglayout.initialpaint.delay_in_oopif", 0, GeckoPreferenceController.PREF_BRANCH_USER) }
+        runCatching { GeckoPreferenceController.setGeckoPref("browser.cache.disk.smart_size.enabled", true, GeckoPreferenceController.PREF_BRANCH_USER) }
         rules.forEach { rule ->
             if (prefs.getBoolean(rule.key, DEFAULT_ENABLED)) write(rule)
         }

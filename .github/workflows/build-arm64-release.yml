@@ -1,4 +1,4 @@
-name: Build Clint Gecko ARM64 Debug
+name: Build Clint Gecko ARM64 Release
 
 on:
   push:
@@ -47,15 +47,22 @@ jobs:
       - name: Grant Execute Permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build GitHub Debug APK
-        run: ./gradlew assembleGithubDebug -PonlyAbi=arm64-v8a
+      - name: Decode Signing Keystore
+        run: |
+          printf '%s' "${{ secrets.BASE_64_SIGNING_KEY }}" | tr -d '\n' | base64 -d > app/release_keystore.jks
+
+      - name: Create local.properties
+        run: printf '%s\n' "${{ secrets.LOCAL_PROPERTIES }}" > local.properties
+
+      - name: Build GitHub Release APK
+        run: ./gradlew assembleGithubRelease -PonlyAbi=arm64-v8a -x lintVitalGithubRelease
 
       - name: List generated APKs
-        run: find app/build/outputs/apk/github/debug -name "*.apk" | sort
+        run: find app/build/outputs/apk/github/release -name "*.apk" | sort
 
-      - name: Upload arm64-v8a Debug APK
+      - name: Upload arm64-v8a Release APK
         uses: actions/upload-artifact@v7
         with:
-          name: ClintGecko-arm64-v8a-debug
-          path: app/build/outputs/apk/github/debug/app-github-arm64-v8a-debug.apk
+          name: ClintGecko-arm64-v8a-release
+          path: app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk
           if-no-files-found: error
