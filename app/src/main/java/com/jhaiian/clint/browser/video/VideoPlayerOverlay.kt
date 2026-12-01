@@ -90,6 +90,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.browser.MainUiState
 import com.jhaiian.clint.browser.delegates.enterVideoTakeover
+import com.jhaiian.clint.browser.delegates.mountMediaCaptureDialog
 import com.jhaiian.clint.mediacapture.formatMediaPreviewClock
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.theme.LocalClintColors
