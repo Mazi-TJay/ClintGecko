@@ -193,10 +193,13 @@ class VideoPreviewActivity : ClintActivity() {
         override fun playInBackground() = Unit
         override fun toggleRotation() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && resources.configuration.smallestScreenWidthDp >= 600) {
-                video.rotationDegrees = if (video.rotationDegrees == 0f) 90f else 0f
+                video.rotationDegrees = (video.rotationDegrees + 270f) % 360f
             } else {
                 toggleVideoRotation()
             }
+        }
+        override fun toggleMirror() {
+            video.mirrored = !video.mirrored
         }
         override fun brightness(): Float = videoBrightness()
         override fun setBrightness(value: Float) = setVideoBrightness(value)
@@ -556,7 +559,7 @@ class VideoPreviewActivity : ClintActivity() {
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            PreviewSurface(exo, video.fit, video.videoWidth, video.videoHeight, video.zoom, video.rotationDegrees)
+            PreviewSurface(exo, video.fit, video.videoWidth, video.videoHeight, video.zoom, video.rotationDegrees, video.mirrored)
             if (buffering && !hasError) {
                 CircularProgressIndicator(
                     color = colors.primary,
@@ -585,7 +588,8 @@ private fun PreviewSurface(
     videoWidth: Int,
     videoHeight: Int,
     zoom: Float,
-    rotationDegrees: Float
+    rotationDegrees: Float,
+    mirrored: Boolean
 ) {
     val density = LocalDensity.current
     val surfaceModifier = when (fit) {
@@ -605,7 +609,7 @@ private fun PreviewSurface(
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         val targetModifier = (if (rotatedQuarter) Modifier.requiredSize(maxHeight, maxWidth) else surfaceModifier)
             .graphicsLayer(
-                scaleX = zoom,
+                scaleX = if (mirrored) -zoom else zoom,
                 scaleY = zoom,
                 rotationZ = rotationDegrees
             )

@@ -2922,6 +2922,7 @@
     <string name="video_player_fit_original">Original</string>
     <string name="video_player_background">Play in background</string>
     <string name="video_player_rotate">Rotate screen</string>
+    <string name="video_player_mirror">Mirror</string>
     <string name="video_player_lock">Lock controls</string>
     <string name="video_player_unlock">Unlock controls</string>
     <string name="video_player_time" translatable="false">%1$s / %2$s</string>

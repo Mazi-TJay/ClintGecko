@@ -276,12 +276,17 @@ internal fun MainActivity.videoPlayerController(): VideoPlayerController = objec
     override fun playInBackground() = playVideoInBackground()
     override fun toggleRotation() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.BAKLAVA && resources.configuration.smallestScreenWidthDp >= 600) {
-            val next = if (uiState.video.rotationDegrees == 0f) 90f else 0f
+            val next = (uiState.video.rotationDegrees + 270f) % 360f
             uiState.video.rotationDegrees = next
             videoCommand("rot", next.toInt().toString())
         } else {
             toggleVideoRotation()
         }
+    }
+    override fun toggleMirror() {
+        val next = !uiState.video.mirrored
+        uiState.video.mirrored = next
+        videoCommand("mirror", if (next) "1" else "0")
     }
     override fun brightness(): Float = videoBrightness()
     override fun setBrightness(value: Float) = setVideoBrightness(value)

@@ -31,6 +31,7 @@ internal interface VideoPlayerController {
     fun enterPip()
     fun playInBackground()
     fun toggleRotation()
+    fun toggleMirror()
     fun brightness(): Float
     fun setBrightness(value: Float)
     fun selectQuality(id: String)

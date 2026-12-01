@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.ClosedCaption
 import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.Forward5
@@ -203,6 +204,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     }
     val canPip = controller.canPip && VideoButton.PIP.key !in hidden
     val canBackground = controller.canBackground && VideoButton.BACKGROUND.key !in hidden
+    val canMirror = VideoButton.MIRROR.key !in hidden
     val canRotate = VideoButton.ROTATE.key !in hidden
     var controlsVisible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
@@ -535,9 +537,26 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         if (canBackground) {
                             PlayerIcon(painterResource(R.drawable.pui_ic_headset), stringResource(R.string.video_player_background)) { controller.playInBackground() }
                         }
-                        if (canRotate) PlayerIcon(Icons.Rounded.ScreenRotation, stringResource(R.string.video_player_rotate)) {
+                        if (canMirror) PlayerIcon(
+                            Icons.Rounded.Flip,
+                            stringResource(R.string.video_player_mirror),
+                            tint = if (video.mirrored) activeColor else iconColor
+                        ) {
                             touchStamp++
+                            controller.toggleMirror()
+                            showFeedback(if (video.mirrored) "Mirror on" else "Mirror off")
+                        }
+                        if (canRotate) PlayerIcon(
+                            Icons.Rounded.ScreenRotation,
+                            stringResource(R.string.video_player_rotate),
+                            tint = if (video.rotationDegrees != 0f) activeColor else iconColor
+                        ) {
+                            touchStamp++
+                            val prev = video.rotationDegrees
                             controller.toggleRotation()
+                            if (video.rotationDegrees != prev) {
+                                showFeedback("${video.rotationDegrees.toInt()}°")
+                            }
                         }
                     }
                 }
