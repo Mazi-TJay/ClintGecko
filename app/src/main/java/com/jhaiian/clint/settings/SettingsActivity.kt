@@ -82,6 +82,7 @@ internal const val DEST_FIND_IN_PAGE = "find_in_page"
 internal const val DEST_HOMEPAGE = "homepage"
 internal const val DEST_SUGGESTIONS = "suggestions"
 internal const val DEST_VIDEO_PLAYER = "video_player"
+internal const val DEST_GESTURES = "gestures"
 internal const val DEST_DEBUG = "debug"
 internal const val DEST_ABOUT = "about"
 internal const val DEST_SUPPORT_CLINT = "support_clint"
@@ -334,7 +335,7 @@ private fun SettingsDetailPane(
                 when (destination) {
                     DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity)
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity)
-                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) })
+                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) }, onGesturesClick = { onNavigate(DEST_GESTURES) })
                     DEST_PRIVACY -> PrivacySettingsPane(activity)
                     DEST_SITE_SETTINGS -> SiteSettingsPane(activity)
                     DEST_PARENTAL_CONTROLS -> com.jhaiian.clint.settings.parental.ParentalControlsPane(activity)
@@ -350,6 +351,7 @@ private fun SettingsDetailPane(
                     DEST_HOMEPAGE -> com.jhaiian.clint.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> com.jhaiian.clint.settings.browser.SuggestionsSettingsPane(activity)
                     DEST_VIDEO_PLAYER -> com.jhaiian.clint.settings.browser.VideoPlayerSettingsPane(activity)
+                    DEST_GESTURES -> com.jhaiian.clint.settings.browser.GesturesSettingsPane(activity)
                     DEST_DEBUG -> DebugPane(activity)
                     DEST_ABOUT -> AboutPane(activity)
                 }
@@ -372,14 +374,14 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_PERFORMANCE -> MainSettingsEntry.PERFORMANCE
     DEST_MISC -> MainSettingsEntry.MISC
     DEST_TRANSLATIONS -> MainSettingsEntry.BROWSER
-    DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER -> MainSettingsEntry.BROWSER
+    DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER, DEST_GESTURES -> MainSettingsEntry.BROWSER
     DEST_DEBUG -> MainSettingsEntry.DEBUG
     DEST_ABOUT -> MainSettingsEntry.ABOUT
     else -> null
 }
 
 private fun parentDestination(destination: String): String? = when (destination) {
-    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER -> DEST_BROWSER
+    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER, DEST_GESTURES -> DEST_BROWSER
     DEST_DOWNLOAD_APPEARANCE -> DEST_DOWNLOADS
     else -> null
 }
@@ -403,6 +405,7 @@ private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_HOMEPAGE -> R.string.homepage_title
     DEST_SUGGESTIONS -> R.string.pref_category_suggestions
     DEST_VIDEO_PLAYER -> R.string.video_player_title
+    DEST_GESTURES -> R.string.gestures_settings_title
     DEST_DEBUG -> R.string.debug_title
     DEST_ABOUT -> R.string.about
     else -> R.string.settings

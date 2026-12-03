@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.AutoDelete
 import com.jhaiian.clint.tabs.InactiveTabsPolicy
@@ -57,6 +58,7 @@ fun BrowserSettingsScreen(
     onJavascriptRowClicked: () -> Unit,
     onBackgroundPlaybackRowClicked: () -> Unit,
     onVideoPlayerRowClicked: () -> Unit,
+    onGesturesRowClicked: () -> Unit,
     onAboutConfigRowClicked: () -> Unit,
     onShortcutManagerRowClicked: () -> Unit,
     onWebsiteBlockerRowClicked: () -> Unit,
@@ -193,6 +195,13 @@ fun BrowserSettingsScreen(
                 summary = stringResource(R.string.video_player_summary),
                 colors = colors,
                 onClick = onVideoPlayerRowClicked
+            )
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Filled.TouchApp,
+                title = stringResource(R.string.gestures_settings_title),
+                summary = stringResource(R.string.gestures_settings_summary),
+                colors = colors,
+                onClick = onGesturesRowClicked
             )
         }
 

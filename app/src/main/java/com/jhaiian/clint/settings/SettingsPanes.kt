@@ -392,7 +392,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
 }
 
 @Composable
-fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> Unit, onFindInPageClick: () -> Unit, onHomepageClick: () -> Unit, onSuggestionsClick: () -> Unit, onVideoPlayerClick: () -> Unit) {
+fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> Unit, onFindInPageClick: () -> Unit, onHomepageClick: () -> Unit, onSuggestionsClick: () -> Unit, onVideoPlayerClick: () -> Unit, onGesturesClick: () -> Unit) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity).also { com.jhaiian.clint.browser.migrateLegacyCustomEngines(it) } }
     val uiState = remember {
         BrowserSettingsUiState(
@@ -598,6 +598,7 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         onJavascriptRowClicked = ::onJavascriptRowClicked,
         onBackgroundPlaybackRowClicked = ::onBackgroundPlaybackRowClicked,
         onVideoPlayerRowClicked = onVideoPlayerClick,
+        onGesturesRowClicked = onGesturesClick,
         onAboutConfigRowClicked = ::onAboutConfigRowClicked,
         onShortcutManagerRowClicked = {
             activity.startActivity(android.content.Intent(activity, com.jhaiian.clint.settings.shortcutmanager.ShortcutManagerActivity::class.java))

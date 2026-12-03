@@ -95,6 +95,8 @@ import com.jhaiian.clint.browser.delegates.navToggleBookmark
 import com.jhaiian.clint.browser.delegates.pasteAndGo
 import com.jhaiian.clint.browser.delegates.pasteIntoSearch
 import com.jhaiian.clint.browser.delegates.openTranslatePage
+import com.jhaiian.clint.browser.gestures.executeBrowserGesture
+import com.jhaiian.clint.browser.gestures.showGestureFeedback
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.extensions.ExtensionIconTile
 import com.jhaiian.clint.extensions.ExtensionInfo
@@ -188,6 +190,16 @@ internal fun AddressBarRow(
                 )
             }
         }
+        val gesturesEnabled = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.isEnabled(activity)
+        val doubleTapAction = if (gesturesEnabled) {
+            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_DOUBLE_TAP)
+        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
+        val swipeUpAction = if (gesturesEnabled) {
+            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_UP)
+        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
+        val swipeDownAction = if (gesturesEnabled) {
+            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_DOWN)
+        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
         Surface(
             color = colors.addressBarColor,
             shape = com.jhaiian.clint.browser.toolbar.searchBarShape(activity.uiState.toolbarLayout.searchShape),
@@ -196,6 +208,9 @@ internal fun AddressBarRow(
                 .height(if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
                 .combinedClickable(
                     onClick = onAddressBarClick,
+                    onDoubleClick = if (doubleTapAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE) ({
+                        activity.executeBrowserGesture(doubleTapAction)
+                    }) else null,
                     onLongClick = {
                         canPaste = activity.clipboardHasText()
                         if (addressBarText.isNotEmpty() || canPaste) {
@@ -216,12 +231,64 @@ internal fun AddressBarRow(
                         }
                         when {
                             value <= -swipeThresholdPx -> {
-                                swipeDirection = -1
-                                if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                if (gesturesEnabled) {
+                                    val action = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(
+                                        activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_LEFT
+                                    )
+                                    when (action) {
+                                        com.jhaiian.clint.browser.gestures.GestureAction.NEXT_TAB -> {
+                                            swipeDirection = -1
+                                            if (onSwipeTabChange(-1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        com.jhaiian.clint.browser.gestures.GestureAction.PREV_TAB -> {
+                                            swipeDirection = 1
+                                            if (onSwipeTabChange(1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        else -> {
+                                            activity.executeBrowserGesture(action)
+                                            settle(value)
+                                        }
+                                    }
+                                } else {
+                                    swipeDirection = -1
+                                    if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                }
                             }
                             value >= swipeThresholdPx -> {
-                                swipeDirection = 1
-                                if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                if (gesturesEnabled) {
+                                    val action = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(
+                                        activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_RIGHT
+                                    )
+                                    when (action) {
+                                        com.jhaiian.clint.browser.gestures.GestureAction.PREV_TAB -> {
+                                            swipeDirection = 1
+                                            if (onSwipeTabChange(1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        com.jhaiian.clint.browser.gestures.GestureAction.NEXT_TAB -> {
+                                            swipeDirection = -1
+                                            if (onSwipeTabChange(-1)) {
+                                                activity.showGestureFeedback(action.label)
+                                                dragOffset = 0f
+                                            } else settle(value)
+                                        }
+                                        else -> {
+                                            activity.executeBrowserGesture(action)
+                                            settle(value)
+                                        }
+                                    }
+                                } else {
+                                    swipeDirection = 1
+                                    if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                }
                             }
                             else -> settle(value)
                         }
@@ -229,13 +296,35 @@ internal fun AddressBarRow(
                 )
                 .draggable(
                     orientation = Orientation.Vertical,
-                    enabled = openTabsSwipeDirection != 0,
+                    enabled = openTabsSwipeDirection != 0 || swipeUpAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE || swipeDownAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE,
                     state = verticalDragState,
                     onDragStopped = { velocity ->
-                        val distance = verticalDrag * openTabsSwipeDirection
-                        val fling = velocity * openTabsSwipeDirection
+                        val dy = verticalDrag
                         verticalDrag = 0f
-                        if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
+                        if (gesturesEnabled) {
+                            when {
+                                (dy <= -openTabsThresholdPx || (dy < 0f && velocity <= -openTabsFlingPx)) && swipeUpAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE -> {
+                                    if (swipeUpAction == com.jhaiian.clint.browser.gestures.GestureAction.OPEN_TABS) {
+                                        onTabCountClick()
+                                        activity.showGestureFeedback(swipeUpAction.label)
+                                    } else {
+                                        activity.executeBrowserGesture(swipeUpAction)
+                                    }
+                                }
+                                (dy >= openTabsThresholdPx || (dy > 0f && velocity >= openTabsFlingPx)) && swipeDownAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE -> {
+                                    if (swipeDownAction == com.jhaiian.clint.browser.gestures.GestureAction.OPEN_TABS) {
+                                        onTabCountClick()
+                                        activity.showGestureFeedback(swipeDownAction.label)
+                                    } else {
+                                        activity.executeBrowserGesture(swipeDownAction)
+                                    }
+                                }
+                            }
+                        } else if (openTabsSwipeDirection != 0) {
+                            val distance = dy * openTabsSwipeDirection
+                            val fling = velocity * openTabsSwipeDirection
+                            if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
+                        }
                     }
                 )
         ) {

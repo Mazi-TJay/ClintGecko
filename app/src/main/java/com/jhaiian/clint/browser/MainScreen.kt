@@ -150,6 +150,40 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             activity.captureActiveTabThumbnail()
             tabSwitcherOpen = true
         }
+        LaunchedEffect(state.gestureOpenTabsStamp) {
+            if (state.gestureOpenTabsStamp > 0) openTabSwitcher()
+        }
+        LaunchedEffect(state.gestureFeedbackStamp) {
+            if (state.gestureFeedbackText != null) {
+                kotlinx.coroutines.delay(900)
+                state.gestureFeedbackText = null
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = state.gestureFeedbackText != null,
+            enter = androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 64.dp)
+        ) {
+            val colors = LocalClintColors.current
+            androidx.compose.material3.Surface(
+                color = colors.popupBackground.copy(alpha = 0.94f),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.popupStroke),
+                shadowElevation = 6.dp
+            ) {
+                androidx.compose.material3.Text(
+                    text = state.gestureFeedbackText.orEmpty(),
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+        }
         val openTabGroup: (String) -> Unit = { groupId ->
             state.tabMenuFocusGroupId = groupId
             openTabSwitcher()

@@ -2923,6 +2923,8 @@
     <string name="video_player_background">Play in background</string>
     <string name="video_player_rotate">Rotate screen</string>
     <string name="video_player_mirror">Mirror</string>
+    <string name="gestures_settings_title">Gestures</string>
+    <string name="gestures_settings_summary">Customize address bar, 2-finger, and edge swipe actions</string>
     <string name="video_player_lock">Lock controls</string>
     <string name="video_player_unlock">Unlock controls</string>
     <string name="video_player_time" translatable="false">%1$s / %2$s</string>

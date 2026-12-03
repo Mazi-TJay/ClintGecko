@@ -99,6 +99,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     internal var nestedScrollActive = false
     internal var canvasTouchActive = false
     internal var swipeGuardBlocked = false
+    private val pageGestureTracker = com.jhaiian.clint.browser.gestures.PageGestureTracker()
     internal var contentInsetsUpdatePosted = false
     private var swipeGuardInitX = 0f
     private var swipeGuardInitY = 0f
@@ -668,6 +669,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
                 }
             }
         }
+        pageGestureTracker.onTouchEvent(this, ev)
         return super.dispatchTouchEvent(ev)
     }
 
