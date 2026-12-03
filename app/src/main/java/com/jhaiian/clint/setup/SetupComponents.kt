@@ -56,8 +56,7 @@ fun SelectableCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = bottomSpacing)
-            .alpha(if (selected) 1.0f else 0.45f),
+            .padding(bottom = bottomSpacing),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = cardBackground),
         border = if (selected) BorderStroke(3.dp, primary) else null

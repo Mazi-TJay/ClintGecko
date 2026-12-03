@@ -459,6 +459,58 @@ internal fun AddressBarRow(
                         }
                     }
                 }
+                com.jhaiian.clint.browser.toolbar.ToolbarButton.DOWNLOADS -> {
+                    val downloads by com.jhaiian.clint.downloads.ClintDownloadManager.downloadsFlow.collectAsState()
+                    val pendingDownloadCount = downloads.count { it.status in com.jhaiian.clint.downloads.DownloadStatus.RUNNING_OR_QUEUED }
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .size(34.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .combinedClickable(
+                                    onClick = { activity.onMenuDownloads() },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        activity.onMenuOpenDownloadSettings()
+                                    }
+                                )
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.pui_ic_download),
+                                contentDescription = stringResource(R.string.menu_downloads),
+                                tint = colors.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        if (pendingDownloadCount > 0) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 2.dp, y = (-2).dp)
+                                    .defaultMinSize(minWidth = 13.dp)
+                                    .height(13.dp)
+                                    .clip(RoundedCornerShape(6.5.dp))
+                                    .background(colors.primary)
+                                    .padding(horizontal = 3.dp)
+                            ) {
+                                Text(
+                                    text = com.jhaiian.clint.ui.status.formatCompactCount(pendingDownloadCount.toLong()),
+                                    color = colors.onPrimary,
+                                    fontSize = 9.sp,
+                                    lineHeight = 9.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
                 com.jhaiian.clint.browser.toolbar.ToolbarButton.PROFILE -> {
                     if (!isIncognito) com.jhaiian.clint.profiles.ProfileToolbarButton(activity)
                 }

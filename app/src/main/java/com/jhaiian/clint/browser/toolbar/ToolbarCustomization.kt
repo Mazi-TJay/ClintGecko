@@ -48,6 +48,7 @@ fun searchBarShape(shape: String): Shape = when (shape) {
 enum class ToolbarButton(val id: String, val canHide: Boolean) {
     EXTENSIONS("extensions", true),
     MEDIA_CAPTURE("media_capture", true),
+    DOWNLOADS("downloads", true),
     PROFILE("profile", true),
     TAB_COUNT("tab_count", true),
     MENU("menu", false);
@@ -60,6 +61,7 @@ enum class ToolbarButton(val id: String, val canHide: Boolean) {
 fun ToolbarButton.icon(): ImageVector = when (this) {
     ToolbarButton.EXTENSIONS -> Icons.Filled.Extension
     ToolbarButton.MEDIA_CAPTURE -> Icons.Filled.VideoLibrary
+    ToolbarButton.DOWNLOADS -> Icons.Filled.Download
     ToolbarButton.PROFILE -> Icons.Filled.AccountCircle
     ToolbarButton.TAB_COUNT -> Icons.Filled.Tab
     ToolbarButton.MENU -> Icons.Filled.MoreVert
@@ -68,6 +70,7 @@ fun ToolbarButton.icon(): ImageVector = when (this) {
 fun ToolbarButton.titleRes(): Int = when (this) {
     ToolbarButton.EXTENSIONS -> R.string.ext_title
     ToolbarButton.MEDIA_CAPTURE -> R.string.menu_media_capture
+    ToolbarButton.DOWNLOADS -> R.string.menu_downloads
     ToolbarButton.PROFILE -> R.string.profiles_toolbar_button
     ToolbarButton.TAB_COUNT -> R.string.toolbar_customization_tab_counter
     ToolbarButton.MENU -> R.string.menu
@@ -168,7 +171,7 @@ object ToolbarCustomizationStore {
         val order = stored.toMutableList().also { list ->
             ToolbarButton.entries.filter { it !in stored }.forEach { missing ->
                 val anchor = list.indexOf(ToolbarButton.TAB_COUNT)
-                if (missing == ToolbarButton.PROFILE && anchor >= 0) list.add(anchor, missing) else list.add(missing)
+                if ((missing == ToolbarButton.PROFILE || missing == ToolbarButton.DOWNLOADS) && anchor >= 0) list.add(anchor, missing) else list.add(missing)
             }
         }
         val hidden = ids(prefs, PREF_HIDDEN).mapNotNull { ToolbarButton.fromId(it) }.filter { it.canHide }.toSet()

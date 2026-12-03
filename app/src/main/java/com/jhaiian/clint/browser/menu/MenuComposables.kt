@@ -676,7 +676,7 @@ private fun SheetMenuLayout(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(LocalClintColors.current.surfaceVariant.copy(alpha = 0.5f))
+                    .background(LocalClintColors.current.surfaceVariant.let { it.copy(alpha = it.alpha * 0.5f) })
                     .padding(vertical = 4.dp)
             ) {
                 list.forEach { entry ->
