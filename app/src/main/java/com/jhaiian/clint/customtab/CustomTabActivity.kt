@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
@@ -49,10 +50,17 @@ import androidx.preference.PreferenceManager
 import com.jhaiian.clint.R
 import com.jhaiian.clint.base.ClintActivity
 import com.jhaiian.clint.browser.MainActivity
+import com.jhaiian.clint.browser.webview.ClintDownloadListener
 import com.jhaiian.clint.browser.webview.ClintGecko
 import com.jhaiian.clint.browser.webview.ClintWebChromeClient
 import com.jhaiian.clint.browser.webview.ClintWebView
 import com.jhaiian.clint.browser.webview.ClintWebViewClient
+import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.DownloadFilenameResolver
+import com.jhaiian.clint.downloads.DownloadsActivity
+import com.jhaiian.clint.downloads.sendToExternalDownloadManager
+import com.jhaiian.clint.profiles.WebProfiles
+import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
 import com.jhaiian.clint.ui.listscreen.PopupShape
 import com.jhaiian.clint.ui.theme.ClintComposeTheme
@@ -91,6 +99,39 @@ class CustomTabActivity : ClintActivity() {
             onUrlChanged = { if (it.isNotEmpty()) pageUrl = it },
             onNewWindowRequest = { view.loadUrl(it) }
         )
+        view.downloadListener = ClintDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            val finalName = DownloadFilenameResolver.resolve(url, contentDisposition, mimeType ?: "")
+            val referer = view.url ?: currentUrl()
+            WebProfiles.cookieForAsync(view, url) { cookies ->
+                val downloadManagerApp = prefs.getString(
+                    DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER,
+                    DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER
+                ) ?: DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER
+                if (downloadManagerApp != DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER &&
+                    sendToExternalDownloadManager(this, downloadManagerApp, url, finalName, userAgent, referer, cookies)
+                ) {
+                    return@cookieForAsync
+                }
+                ClintDownloadManager.enqueue(
+                    context = this,
+                    url = url,
+                    filename = finalName,
+                    userAgent = userAgent,
+                    referer = referer,
+                    cookies = cookies,
+                    retryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
+                    unmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
+                    splitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
+                    multithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
+                    locationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
+                        ?: DownloadSettingsKeys.MODE_DEFAULT,
+                    customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null),
+                    categorizeEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_CATEGORIZE_DOWNLOADS, DownloadSettingsKeys.DEFAULT_CATEGORIZE_DOWNLOADS),
+                    pageUrl = referer
+                )
+                Toast.makeText(this, "Downloading $finalName", Toast.LENGTH_SHORT).show()
+            }
+        }
         webView = view
         view.loadUrl(startUrl)
 
@@ -108,6 +149,7 @@ class CustomTabActivity : ClintActivity() {
                         title = pageTitle,
                         url = pageUrl,
                         onClose = { finish() },
+                        onDownloads = { startActivity(Intent(this@CustomTabActivity, DownloadsActivity::class.java)) },
                         onShare = { shareCurrent() },
                         onCopy = { copyCurrent() },
                         onOpenInClint = { openInClint() }
@@ -176,6 +218,7 @@ private fun CustomTabBar(
     title: String,
     url: String,
     onClose: () -> Unit,
+    onDownloads: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
     onOpenInClint: () -> Unit
@@ -220,6 +263,9 @@ private fun CustomTabBar(
                 containerColor = colors.popupBackground,
                 border = BorderStroke(1.dp, colors.popupStroke)
             ) {
+                ListMenuItem(Icons.Filled.Download, stringResource(R.string.menu_downloads), checked = false) {
+                    menuOpen = false; onDownloads()
+                }
                 ListMenuItem(Icons.Filled.Share, stringResource(R.string.download_menu_share), checked = false) {
                     menuOpen = false; onShare()
                 }
