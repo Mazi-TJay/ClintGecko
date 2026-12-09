@@ -45,13 +45,13 @@ enum class DrawGestureShape(
 }
 
 enum class DrawTriggerMode(val key: String, val label: String) {
-    FLOATING_HANDLE("floating", "Floating draw handle (default)"),
-    EDGE_DRAW("edge", "Screen edge draw"),
-    BOTH("both", "Both (Floating handle + Edge draw)"),
+    DIRECT_PAGE("direct", "Draw directly on webpages (default)"),
+    FLOATING_HANDLE("floating", "Floating draw handle"),
+    BOTH("both", "Both (Direct on webpages + Floating handle)"),
     OFF("off", "Off");
 
     companion object {
-        fun fromKey(key: String?): DrawTriggerMode = entries.firstOrNull { it.key == key } ?: FLOATING_HANDLE
+        fun fromKey(key: String?): DrawTriggerMode = entries.firstOrNull { it.key == key } ?: DIRECT_PAGE
     }
 }
 
@@ -161,7 +161,7 @@ object BrowserGestureSettings {
         editor.putString(PREF_SENSITIVITY, GestureSensitivity.MEDIUM.key)
         editor.putBoolean(PREF_HAPTIC, true)
         editor.putBoolean(PREF_SHOW_FEEDBACK, true)
-        editor.putString(PREF_DRAW_TRIGGER_MODE, DrawTriggerMode.FLOATING_HANDLE.key)
+        editor.putString(PREF_DRAW_TRIGGER_MODE, DrawTriggerMode.DIRECT_PAGE.key)
         editor.putFloat(PREF_DRAW_HANDLE_Y_FRAC, 0.58f)
         editor.putBoolean(PREF_DRAW_HANDLE_RIGHT, true)
         GestureSlot.entries.forEach { editor.remove(it.prefKey) }

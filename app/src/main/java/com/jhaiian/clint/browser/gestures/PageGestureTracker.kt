@@ -26,22 +26,32 @@ internal class PageGestureTracker {
     private var edgeLeftAction = GestureAction.NONE
     private var edgeRightAction = GestureAction.NONE
 
+    private var directRecording = false
+    private var directStartTime = 0L
+    private var directDensity = 1f
+    private var directMoveCount = 0
+    private val directPoints = ArrayList<StrokePoint>(64)
+
     fun onTouchEvent(activity: MainActivity, ev: MotionEvent) {
         val ui = activity.uiState
         if (ui.isFullscreen || ui.searchOverlayOpen || ui.tabMenuFocusGroupId != null) {
-            reset()
+            reset(activity)
             return
         }
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                reset()
+                reset(activity)
                 if (!BrowserGestureSettings.isEnabled(activity)) return
-                val density = activity.resources.displayMetrics.density
+                val dm = activity.resources.displayMetrics
+                val density = dm.density
+                directDensity = density
                 triggerPx = BrowserGestureSettings.sensitivity(activity).triggerDp * density
                 edgeZonePx = 28f * density
                 edgeLeftAction = BrowserGestureSettings.actionFor(activity, GestureSlot.EDGE_LEFT)
                 edgeRightAction = BrowserGestureSettings.actionFor(activity, GestureSlot.EDGE_RIGHT)
-                val screenWidth = activity.resources.displayMetrics.widthPixels.toFloat()
+                val screenWidth = dm.widthPixels.toFloat()
+                val screenHeight = dm.heightPixels.toFloat()
+
                 if (ev.x <= edgeZonePx && edgeLeftAction != GestureAction.NONE) {
                     edgeActive = true
                     edgeSide = -1
@@ -53,9 +63,26 @@ internal class PageGestureTracker {
                     edgeStartX = ev.x
                     edgeStartY = ev.y
                 }
+
+                val drawMode = BrowserGestureSettings.drawTriggerMode(activity)
+                val allowDirect = drawMode == DrawTriggerMode.DIRECT_PAGE || drawMode == DrawTriggerMode.BOTH
+                val inSafePageZone = !ui.isHomePage &&
+                    ev.y >= 88f * density && ev.y <= screenHeight - 96f * density &&
+                    ev.x >= 24f * density && ev.x <= screenWidth - 24f * density
+                if (allowDirect && inSafePageZone) {
+                    directRecording = true
+                    directStartTime = System.currentTimeMillis()
+                    directMoveCount = 0
+                    directPoints.clear()
+                    directPoints.add(StrokePoint(ev.x, ev.y))
+                }
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 edgeActive = false
+                if (directRecording) {
+                    directRecording = false
+                    clearDirectDraw(activity)
+                }
                 if (!BrowserGestureSettings.isEnabled(activity)) return
                 if (ev.pointerCount == 2) {
                     val density = activity.resources.displayMetrics.density
@@ -74,6 +101,33 @@ internal class PageGestureTracker {
                 }
             }
             MotionEvent.ACTION_MOVE -> {
+                if (directRecording && ev.pointerCount == 1) {
+                    if (System.currentTimeMillis() - directStartTime > 1600L) {
+                        directRecording = false
+                        clearDirectDraw(activity)
+                    } else {
+                        val last = directPoints.lastOrNull()
+                        val minStep = 4f * directDensity
+                        if (last == null || hypot((ev.x - last.x).toDouble(), (ev.y - last.y).toDouble()) >= minStep) {
+                            directPoints.add(StrokePoint(ev.x, ev.y))
+                            directMoveCount++
+                            if (directPoints.size >= 6 && directMoveCount % 3 == 0) {
+                                val shape = DrawGestureRecognizer.recognize(directPoints, directDensity, directPageMode = true)
+                                val action = if (shape != null) BrowserGestureSettings.drawActionFor(activity, shape) else GestureAction.NONE
+                                if (shape != null && action != GestureAction.NONE) {
+                                    ui.drawActive = true
+                                    ui.drawStrokePoints = directPoints.toList()
+                                    ui.drawPreviewText = "${shape.symbol}  ${action.label}"
+                                } else if (ui.drawActive) {
+                                    ui.drawStrokePoints = directPoints.toList()
+                                    ui.drawPreviewText = null
+                                }
+                            } else if (ui.drawActive) {
+                                ui.drawStrokePoints = directPoints.toList()
+                            }
+                        }
+                    }
+                }
                 if (twoFingerActive && !twoFingerFired && ev.pointerCount == 2) {
                     val idx0 = ev.findPointerIndex(id0)
                     val idx1 = ev.findPointerIndex(id1)
@@ -128,17 +182,41 @@ internal class PageGestureTracker {
                     }
                 }
             }
-            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                reset()
+            MotionEvent.ACTION_UP -> {
+                if (directRecording && System.currentTimeMillis() - directStartTime <= 1800L) {
+                    val shape = DrawGestureRecognizer.recognize(directPoints, directDensity, directPageMode = true)
+                    if (shape != null) {
+                        val action = BrowserGestureSettings.drawActionFor(activity, shape)
+                        if (action != GestureAction.NONE) {
+                            activity.executeBrowserGesture(action)
+                        }
+                    }
+                }
+                reset(activity)
+            }
+            MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+                reset(activity)
             }
         }
     }
 
-    private fun reset() {
+    private fun clearDirectDraw(activity: MainActivity) {
+        directPoints.clear()
+        val ui = activity.uiState
+        if (ui.drawActive || ui.drawStrokePoints.isNotEmpty() || ui.drawPreviewText != null) {
+            ui.drawActive = false
+            ui.drawStrokePoints = emptyList()
+            ui.drawPreviewText = null
+        }
+    }
+
+    private fun reset(activity: MainActivity) {
         twoFingerActive = false
         twoFingerFired = false
         edgeActive = false
         edgeFired = false
         edgeSide = 0
+        directRecording = false
+        clearDirectDraw(activity)
     }
 }

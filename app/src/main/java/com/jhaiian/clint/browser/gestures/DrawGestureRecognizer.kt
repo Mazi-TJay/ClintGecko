@@ -12,7 +12,7 @@ data class StrokePoint(val x: Float, val y: Float)
 
 internal object DrawGestureRecognizer {
 
-    fun recognize(points: List<StrokePoint>, density: Float): DrawGestureShape? {
+    fun recognize(points: List<StrokePoint>, density: Float, directPageMode: Boolean = false): DrawGestureShape? {
         if (points.size < 5) return null
 
         var minX = Float.MAX_VALUE
@@ -36,6 +36,7 @@ internal object DrawGestureRecognizer {
         val bboxH = maxY - minY
         val bboxDiag = hypot(bboxW.toDouble(), bboxH.toDouble()).toFloat()
         if (pathLen < 44f * density || bboxDiag < 36f * density) return null
+        if (directPageMode && bboxW < 40f * density) return null
 
         // 1. Circle (O) check: closed or nearly-closed loop with >= 210 deg cumulative turn
         val start = points.first()
@@ -65,10 +66,11 @@ internal object DrawGestureRecognizer {
             if (ux1 > 0.25f && ux2 < -0.25f && uy1 * uy2 < 0f && abs(uy1) > 0.20f && abs(uy2) > 0.20f) {
                 return DrawGestureShape.CHEVRON_RIGHT
             }
-            if (uy1 < -0.25f && uy2 > 0.25f && ux1 * ux2 > 0f && abs(ux1) > 0.20f && abs(ux2) > 0.20f) {
+            val minVertHoriz = if (directPageMode) 0.30f else 0.20f
+            if (uy1 < -0.25f && uy2 > 0.25f && ux1 * ux2 > 0f && abs(ux1) > minVertHoriz && abs(ux2) > minVertHoriz) {
                 return DrawGestureShape.CHEVRON_UP
             }
-            if (uy1 > 0.25f && uy2 < -0.25f && ux1 * ux2 > 0f && abs(ux1) > 0.20f && abs(ux2) > 0.20f) {
+            if (uy1 > 0.25f && uy2 < -0.25f && ux1 * ux2 > 0f && abs(ux1) > minVertHoriz && abs(ux2) > minVertHoriz) {
                 return DrawGestureShape.CHEVRON_DOWN
             }
 

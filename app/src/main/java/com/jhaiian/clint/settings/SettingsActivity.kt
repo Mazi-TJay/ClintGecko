@@ -334,8 +334,8 @@ private fun SettingsDetailPane(
             CompositionLocalProvider(LocalSettingsSearchTarget provides searchTarget) {
                 when (destination) {
                     DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity)
-                    DEST_ACCESSIBILITY -> AccessibilityPane(activity)
-                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) }, onGesturesClick = { onNavigate(DEST_GESTURES) })
+                    DEST_ACCESSIBILITY -> AccessibilityPane(activity, onGesturesClick = { onNavigate(DEST_GESTURES) })
+                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) })
                     DEST_PRIVACY -> PrivacySettingsPane(activity)
                     DEST_SITE_SETTINGS -> SiteSettingsPane(activity)
                     DEST_PARENTAL_CONTROLS -> com.jhaiian.clint.settings.parental.ParentalControlsPane(activity)
@@ -362,7 +362,7 @@ private fun SettingsDetailPane(
 
 private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destination) {
     DEST_LOOK_AND_FEEL -> MainSettingsEntry.LOOK_AND_FEEL
-    DEST_ACCESSIBILITY -> MainSettingsEntry.ACCESSIBILITY
+    DEST_ACCESSIBILITY, DEST_GESTURES -> MainSettingsEntry.ACCESSIBILITY
     DEST_BROWSER -> MainSettingsEntry.BROWSER
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
@@ -374,14 +374,15 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_PERFORMANCE -> MainSettingsEntry.PERFORMANCE
     DEST_MISC -> MainSettingsEntry.MISC
     DEST_TRANSLATIONS -> MainSettingsEntry.BROWSER
-    DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER, DEST_GESTURES -> MainSettingsEntry.BROWSER
+    DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER -> MainSettingsEntry.BROWSER
     DEST_DEBUG -> MainSettingsEntry.DEBUG
     DEST_ABOUT -> MainSettingsEntry.ABOUT
     else -> null
 }
 
 private fun parentDestination(destination: String): String? = when (destination) {
-    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER, DEST_GESTURES -> DEST_BROWSER
+    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER -> DEST_BROWSER
+    DEST_GESTURES -> DEST_ACCESSIBILITY
     DEST_DOWNLOAD_APPEARANCE -> DEST_DOWNLOADS
     else -> null
 }

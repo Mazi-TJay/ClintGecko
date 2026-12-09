@@ -392,7 +392,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
 }
 
 @Composable
-fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> Unit, onFindInPageClick: () -> Unit, onHomepageClick: () -> Unit, onSuggestionsClick: () -> Unit, onVideoPlayerClick: () -> Unit, onGesturesClick: () -> Unit) {
+fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> Unit, onFindInPageClick: () -> Unit, onHomepageClick: () -> Unit, onSuggestionsClick: () -> Unit, onVideoPlayerClick: () -> Unit) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity).also { com.jhaiian.clint.browser.migrateLegacyCustomEngines(it) } }
     val uiState = remember {
         BrowserSettingsUiState(
@@ -598,7 +598,6 @@ fun BrowserSettingsPane(activity: SettingsActivity, onTranslationsClick: () -> U
         onJavascriptRowClicked = ::onJavascriptRowClicked,
         onBackgroundPlaybackRowClicked = ::onBackgroundPlaybackRowClicked,
         onVideoPlayerRowClicked = onVideoPlayerClick,
-        onGesturesRowClicked = onGesturesClick,
         onAboutConfigRowClicked = ::onAboutConfigRowClicked,
         onShortcutManagerRowClicked = {
             activity.startActivity(android.content.Intent(activity, com.jhaiian.clint.settings.shortcutmanager.ShortcutManagerActivity::class.java))
@@ -945,7 +944,7 @@ fun DataSaverPane(activity: SettingsActivity) {
 }
 
 @Composable
-fun AccessibilityPane(activity: SettingsActivity) {
+fun AccessibilityPane(activity: SettingsActivity, onGesturesClick: () -> Unit) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val uiState = remember {
         AccessibilityUiState(
@@ -997,7 +996,8 @@ fun AccessibilityPane(activity: SettingsActivity) {
             uiState.forceZoom = newValue
             ClintGecko.applyForceZoom(activity)
         },
-        onColorFilterClick = { showColorFilterDialog = true }
+        onColorFilterClick = { showColorFilterDialog = true },
+        onGesturesClick = onGesturesClick
     )
 }
 

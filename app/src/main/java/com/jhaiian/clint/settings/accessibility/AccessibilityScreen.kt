@@ -54,7 +54,8 @@ fun AccessibilityScreen(
     onFontSizeChange: (Int) -> Unit,
     onFontSizeChangeFinished: () -> Unit,
     onForceZoomClick: () -> Unit,
-    onColorFilterClick: () -> Unit
+    onColorFilterClick: () -> Unit,
+    onGesturesClick: () -> Unit
 ) {
     val colors = LocalClintColors.current
 
@@ -100,6 +101,16 @@ fun AccessibilityScreen(
                 summary = stringResource(colorFilterLabelRes(state.colorFilter)),
                 colors = colors,
                 onClick = onColorFilterClick
+            )
+        }
+        SettingsSectionLabel(stringResource(R.string.gestures_settings_title))
+        SettingsSection(colors.cardBackground) {
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Filled.Gesture,
+                title = stringResource(R.string.gestures_settings_title),
+                summary = stringResource(R.string.gestures_settings_summary),
+                colors = colors,
+                onClick = onGesturesClick
             )
         }
     }

@@ -58,7 +58,6 @@ fun BrowserSettingsScreen(
     onJavascriptRowClicked: () -> Unit,
     onBackgroundPlaybackRowClicked: () -> Unit,
     onVideoPlayerRowClicked: () -> Unit,
-    onGesturesRowClicked: () -> Unit,
     onAboutConfigRowClicked: () -> Unit,
     onShortcutManagerRowClicked: () -> Unit,
     onWebsiteBlockerRowClicked: () -> Unit,
@@ -195,13 +194,6 @@ fun BrowserSettingsScreen(
                 summary = stringResource(R.string.video_player_summary),
                 colors = colors,
                 onClick = onVideoPlayerRowClicked
-            )
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.TouchApp,
-                title = stringResource(R.string.gestures_settings_title),
-                summary = stringResource(R.string.gestures_settings_summary),
-                colors = colors,
-                onClick = onGesturesRowClicked
             )
         }
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material3.Icon
@@ -38,8 +38,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -67,15 +65,15 @@ internal fun DrawGestureOverlay(
     var handleYFrac by remember(refreshKey) { mutableFloatStateOf(BrowserGestureSettings.handleYFrac(activity)) }
     var handleRight by remember(refreshKey) { mutableStateOf(BrowserGestureSettings.isHandleRight(activity)) }
 
-    var isDrawing by remember { mutableStateOf(false) }
+    var isHandleDrawing by remember { mutableStateOf(false) }
     var isRepositioning by remember { mutableStateOf(false) }
-    var previewText by remember { mutableStateOf<String?>(null) }
-    val strokePoints = remember { mutableStateListOf<StrokePoint>() }
+    var handlePreviewText by remember { mutableStateOf<String?>(null) }
+    val handleStrokePoints = remember { mutableStateListOf<StrokePoint>() }
     var strokeTick by remember { mutableIntStateOf(0) }
 
-    fun updatePreview() {
-        val shape = DrawGestureRecognizer.recognize(strokePoints, density)
-        previewText = if (shape != null) {
+    fun updateHandlePreview() {
+        val shape = DrawGestureRecognizer.recognize(handleStrokePoints, density)
+        handlePreviewText = if (shape != null) {
             val action = BrowserGestureSettings.drawActionFor(activity, shape)
             if (action == GestureAction.NONE) "${shape.symbol}  Unassigned" else "${shape.symbol}  ${action.label}"
         } else {
@@ -83,11 +81,11 @@ internal fun DrawGestureOverlay(
         }
     }
 
-    fun finishStroke() {
-        val shape = DrawGestureRecognizer.recognize(strokePoints, density)
-        strokePoints.clear()
-        isDrawing = false
-        previewText = null
+    fun finishHandleStroke() {
+        val shape = DrawGestureRecognizer.recognize(handleStrokePoints, density)
+        handleStrokePoints.clear()
+        isHandleDrawing = false
+        handlePreviewText = null
         if (shape != null) {
             val action = BrowserGestureSettings.drawActionFor(activity, shape)
             if (action != GestureAction.NONE) {
@@ -96,28 +94,33 @@ internal fun DrawGestureOverlay(
         }
     }
 
+    val directActive = activity.uiState.drawActive
+    val activeDrawing = isHandleDrawing || directActive
+    val activePoints = if (isHandleDrawing) handleStrokePoints else activity.uiState.drawStrokePoints
+    val activePreview = if (isHandleDrawing) handlePreviewText else activity.uiState.drawPreviewText
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val rootWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val rootHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
 
         // Full-screen drawing canvas + live preview pill while drawing
-        if (isDrawing) {
+        if (activeDrawing) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.20f))
+                    .background(Color.Black.copy(alpha = if (isHandleDrawing) 0.20f else 0.10f))
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    strokeTick // subscribe to point updates
-                    if (strokePoints.size >= 2) {
+                    strokeTick // subscribe to handle point updates
+                    if (activePoints.size >= 2) {
                         val path = Path().apply {
-                            moveTo(strokePoints[0].x, strokePoints[0].y)
-                            for (i in 1 until strokePoints.size - 1) {
-                                val midX = (strokePoints[i].x + strokePoints[i + 1].x) * 0.5f
-                                val midY = (strokePoints[i].y + strokePoints[i + 1].y) * 0.5f
-                                quadraticTo(strokePoints[i].x, strokePoints[i].y, midX, midY)
+                            moveTo(activePoints[0].x, activePoints[0].y)
+                            for (i in 1 until activePoints.size - 1) {
+                                val midX = (activePoints[i].x + activePoints[i + 1].x) * 0.5f
+                                val midY = (activePoints[i].y + activePoints[i + 1].y) * 0.5f
+                                quadraticTo(activePoints[i].x, activePoints[i].y, midX, midY)
                             }
-                            val last = strokePoints.last()
+                            val last = activePoints.last()
                             lineTo(last.x, last.y)
                         }
                         drawPath(
@@ -134,8 +137,7 @@ internal fun DrawGestureOverlay(
                 }
 
                 val showFeedback = BrowserGestureSettings.isShowFeedback(activity)
-                val label = previewText
-                if (showFeedback && label != null) {
+                if (showFeedback && activePreview != null) {
                     Surface(
                         color = colors.popupBackground.copy(alpha = 0.94f),
                         shape = RoundedCornerShape(50),
@@ -147,7 +149,7 @@ internal fun DrawGestureOverlay(
                             .padding(top = 64.dp)
                     ) {
                         Text(
-                            text = label,
+                            text = activePreview,
                             color = colors.onSurface,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -155,62 +157,6 @@ internal fun DrawGestureOverlay(
                         )
                     }
                 }
-            }
-        }
-
-        // Edge draw strips (when EDGE_DRAW or BOTH)
-        if (mode == DrawTriggerMode.EDGE_DRAW || mode == DrawTriggerMode.BOTH) {
-            listOf(true, false).forEach { isRightEdge ->
-                var stripRootX by remember { mutableFloatStateOf(0f) }
-                var stripRootY by remember { mutableFloatStateOf(0f) }
-                Box(
-                    modifier = Modifier
-                        .align(if (isRightEdge) Alignment.CenterEnd else Alignment.CenterStart)
-                        .width(18.dp)
-                        .fillMaxHeight(0.45f)
-                        .onGloballyPositioned { coords ->
-                            val pos = coords.positionInRoot()
-                            stripRootX = pos.x
-                            stripRootY = pos.y
-                        }
-                        .pointerInput(isRightEdge, density) {
-                            val startSlop = 10f * density
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val downX = stripRootX + down.position.x
-                                val downY = stripRootY + down.position.y
-                                var started = false
-                                var moveCount = 0
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!change.pressed) {
-                                        if (started) finishStroke()
-                                        break
-                                    }
-                                    val curX = stripRootX + change.position.x
-                                    val curY = stripRootY + change.position.y
-                                    if (!started) {
-                                        if (hypot((curX - downX).toDouble(), (curY - downY).toDouble()) > startSlop) {
-                                            started = true
-                                            isDrawing = true
-                                            strokePoints.clear()
-                                            strokePoints.add(StrokePoint(downX, downY))
-                                            strokePoints.add(StrokePoint(curX, curY))
-                                            strokeTick++
-                                            change.consume()
-                                        }
-                                    } else {
-                                        strokePoints.add(StrokePoint(curX, curY))
-                                        strokeTick++
-                                        moveCount++
-                                        if (moveCount % 4 == 0) updatePreview()
-                                        change.consume()
-                                    }
-                                }
-                            }
-                        }
-                )
             }
         }
 
@@ -241,6 +187,7 @@ internal fun DrawGestureOverlay(
                     .offset { IntOffset(xOffset, yOffset) }
                     .width(24.dp)
                     .height(54.dp)
+                    .systemGestureExclusion()
                     .pointerInput(handleRight, handleYFrac, density) {
                         val startSlop = 10f * density
                         awaitEachGesture {
@@ -259,7 +206,7 @@ internal fun DrawGestureOverlay(
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 if (!change.pressed) {
                                     if (startedDrawing) {
-                                        finishStroke()
+                                        finishHandleStroke()
                                     } else if (repositioning) {
                                         isRepositioning = false
                                         BrowserGestureSettings.saveHandlePosition(activity, handleYFrac, handleRight)
@@ -281,10 +228,10 @@ internal fun DrawGestureOverlay(
                                         change.consume()
                                     } else if (dist > startSlop) {
                                         startedDrawing = true
-                                        isDrawing = true
-                                        strokePoints.clear()
-                                        strokePoints.add(StrokePoint(downX, downY))
-                                        strokePoints.add(StrokePoint(curX, curY))
+                                        isHandleDrawing = true
+                                        handleStrokePoints.clear()
+                                        handleStrokePoints.add(StrokePoint(downX, downY))
+                                        handleStrokePoints.add(StrokePoint(curX, curY))
                                         strokeTick++
                                         change.consume()
                                     }
@@ -293,10 +240,10 @@ internal fun DrawGestureOverlay(
                                     handleRight = curX >= rootWidthPx * 0.5f
                                     change.consume()
                                 } else {
-                                    strokePoints.add(StrokePoint(curX, curY))
+                                    handleStrokePoints.add(StrokePoint(curX, curY))
                                     strokeTick++
                                     moveCount++
-                                    if (moveCount % 4 == 0) updatePreview()
+                                    if (moveCount % 4 == 0) updateHandlePreview()
                                     change.consume()
                                 }
                             }
