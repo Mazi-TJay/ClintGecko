@@ -53,6 +53,57 @@ abstract class ClintActivity : AppCompatActivity() {
         legacyStoragePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
+    private var pendingGeckoActivityResult: org.mozilla.geckoview.GeckoResult<android.content.Intent>? = null
+
+    private val geckoIntentSenderLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val pending = pendingGeckoActivityResult
+        pendingGeckoActivityResult = null
+        if (pending != null) {
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                pending.complete(result.data ?: android.content.Intent())
+            } else {
+                pending.completeExceptionally(
+                    RuntimeException("WebAuthn/Activity result cancelled (code=${result.resultCode})")
+                )
+            }
+        }
+    }
+
+    private val geckoActivityDelegate = org.mozilla.geckoview.GeckoRuntime.ActivityDelegate { pendingIntent ->
+        pendingGeckoActivityResult?.completeExceptionally(
+            RuntimeException("Superseded by a newer WebAuthn/Activity request")
+        )
+        val result = org.mozilla.geckoview.GeckoResult<android.content.Intent>()
+        pendingGeckoActivityResult = result
+        try {
+            val request = androidx.activity.result.IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+            geckoIntentSenderLauncher.launch(request)
+        } catch (e: Exception) {
+            pendingGeckoActivityResult = null
+            result.completeExceptionally(e)
+        }
+        result
+    }
+
+    protected fun attachGeckoActivityDelegate() {
+        runCatching {
+            com.jhaiian.clint.browser.webview.ClintGecko.runtime.activityDelegate = geckoActivityDelegate
+        }
+    }
+
+    protected fun detachGeckoActivityDelegate() {
+        pendingGeckoActivityResult?.completeExceptionally(RuntimeException("Activity destroyed"))
+        pendingGeckoActivityResult = null
+        runCatching {
+            val rt = com.jhaiian.clint.browser.webview.ClintGecko.runtime
+            if (rt.activityDelegate === geckoActivityDelegate) {
+                rt.activityDelegate = null
+            }
+        }
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrapContext(newBase))
     }

@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.gestures.BrowserGestureSettings
+import com.jhaiian.clint.browser.gestures.DrawGestureShape
+import com.jhaiian.clint.browser.gestures.DrawTriggerMode
 import com.jhaiian.clint.browser.gestures.GestureAction
 import com.jhaiian.clint.browser.gestures.GestureSensitivity
 import com.jhaiian.clint.browser.gestures.GestureSlot
@@ -50,14 +52,22 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
     var showFeedback by remember { mutableStateOf(BrowserGestureSettings.isShowFeedback(activity)) }
     var haptic by remember { mutableStateOf(BrowserGestureSettings.isHaptic(activity)) }
     var sensitivity by remember { mutableStateOf(BrowserGestureSettings.sensitivity(activity)) }
+    var drawTriggerMode by remember { mutableStateOf(BrowserGestureSettings.drawTriggerMode(activity)) }
     var revision by remember { mutableIntStateOf(0) }
 
     var activeSlot by remember { mutableStateOf<GestureSlot?>(null) }
+    var activeDrawShape by remember { mutableStateOf<DrawGestureShape?>(null) }
     var sensitivityDialogOpen by remember { mutableStateOf(false) }
+    var drawTriggerDialogOpen by remember { mutableStateOf(false) }
 
     fun actionLabel(slot: GestureSlot): String {
         revision // read to recompose on update
         return BrowserGestureSettings.actionFor(activity, slot).label
+    }
+
+    fun drawActionLabel(shape: DrawGestureShape): String {
+        revision // read to recompose on update
+        return BrowserGestureSettings.drawActionFor(activity, shape).label
     }
 
     SettingsScreenScaffold(
@@ -87,6 +97,75 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
                             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     text = action.label,
+                                    color = colors.onSurface,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            CheckSlot(selected, colors.primary)
+                        }
+                    }
+                }
+            }
+            activeDrawShape?.let { shape ->
+                val current = BrowserGestureSettings.drawActionFor(activity, shape)
+                val scrollState = rememberScrollState()
+                ClintDialog(
+                    title = shape.title,
+                    hideStatusBar = hideStatusBar,
+                    hideSystemNavigation = hideSystemNavigation,
+                    onDismiss = { activeDrawShape = null },
+                    scrollState = scrollState
+                ) {
+                    GestureAction.entries.forEach { action ->
+                        val selected = action == current
+                        SelectableCard(
+                            selected = selected,
+                            onClick = {
+                                BrowserGestureSettings.setDrawAction(activity, shape, action)
+                                revision++
+                                activeDrawShape = null
+                            },
+                            cardBackground = colors.surfaceVariant,
+                            primary = colors.primary
+                        ) {
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = action.label,
+                                    color = colors.onSurface,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            CheckSlot(selected, colors.primary)
+                        }
+                    }
+                }
+            }
+            if (drawTriggerDialogOpen) {
+                val scrollState = rememberScrollState()
+                ClintDialog(
+                    title = "Draw Gesture Trigger",
+                    hideStatusBar = hideStatusBar,
+                    hideSystemNavigation = hideSystemNavigation,
+                    onDismiss = { drawTriggerDialogOpen = false },
+                    scrollState = scrollState
+                ) {
+                    DrawTriggerMode.entries.forEach { option ->
+                        val selected = option == drawTriggerMode
+                        SelectableCard(
+                            selected = selected,
+                            onClick = {
+                                BrowserGestureSettings.setDrawTriggerMode(activity, option)
+                                drawTriggerMode = option
+                                drawTriggerDialogOpen = false
+                            },
+                            cardBackground = colors.surfaceVariant,
+                            primary = colors.primary
+                        ) {
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = option.label,
                                     color = colors.onSurface,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium
@@ -138,7 +217,7 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
             SettingsRow(
                 icon = Icons.Filled.TouchApp,
                 title = "Enable Gestures",
-                summary = "Use custom address bar, 2-finger, and edge gestures",
+                summary = "Use custom draw, address bar, 2-finger, and edge gestures",
                 colors = colors,
                 onClick = {
                     enabled = !enabled
@@ -181,6 +260,29 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
                 enabled = enabled,
                 onClick = { sensitivityDialogOpen = true }
             )
+        }
+
+        SettingsSectionLabel("Draw Gestures")
+        SettingsSection(colors.cardBackground) {
+            SettingsRow(
+                icon = Icons.Filled.Gesture,
+                title = "Draw Gesture Trigger",
+                summary = drawTriggerMode.label,
+                colors = colors,
+                enabled = enabled,
+                onClick = { drawTriggerDialogOpen = true }
+            )
+            DrawGestureShape.entries.forEach { shape ->
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = Icons.Filled.Gesture,
+                    title = shape.title,
+                    summary = drawActionLabel(shape),
+                    colors = colors,
+                    enabled = enabled && drawTriggerMode != DrawTriggerMode.OFF,
+                    onClick = { activeDrawShape = shape }
+                )
+            }
         }
 
         SettingsSectionLabel("Address Bar Gestures")
@@ -257,6 +359,7 @@ fun GesturesSettingsPane(activity: SettingsActivity) {
                     showFeedback = BrowserGestureSettings.isShowFeedback(activity)
                     haptic = BrowserGestureSettings.isHaptic(activity)
                     sensitivity = BrowserGestureSettings.sensitivity(activity)
+                    drawTriggerMode = BrowserGestureSettings.drawTriggerMode(activity)
                     revision++
                 }
             )

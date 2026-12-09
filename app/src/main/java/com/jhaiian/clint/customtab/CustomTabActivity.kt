@@ -198,6 +198,7 @@ class CustomTabActivity : ClintActivity() {
 
     override fun onResume() {
         super.onResume()
+        attachGeckoActivityDelegate()
         webView?.onResume()
     }
 
@@ -207,6 +208,7 @@ class CustomTabActivity : ClintActivity() {
     }
 
     override fun onDestroy() {
+        detachGeckoActivityDelegate()
         webView?.destroy()
         webView = null
         super.onDestroy()

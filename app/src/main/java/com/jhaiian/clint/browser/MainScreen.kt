@@ -160,6 +160,10 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 state.gestureFeedbackText = null
             }
         }
+        com.jhaiian.clint.browser.gestures.DrawGestureOverlay(
+            activity = activity,
+            visible = !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen
+        )
         androidx.compose.animation.AnimatedVisibility(
             visible = state.gestureFeedbackText != null,
             enter = androidx.compose.animation.fadeIn(),
