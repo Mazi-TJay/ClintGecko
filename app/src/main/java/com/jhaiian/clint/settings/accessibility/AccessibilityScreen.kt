@@ -1,5 +1,6 @@
 package com.jhaiian.clint.settings.accessibility
 import androidx.compose.material.icons.filled.FilterBAndW
+import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ZoomIn
