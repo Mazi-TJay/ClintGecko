@@ -85,23 +85,25 @@ class CustomTabActivity : ClintActivity() {
             onNewWindowRequest = { view.loadUrl(it) }
         )
         webView = view
-        view.downloadListener = com.jhaiian.clint.browser.webview.DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            if (url.isNullOrBlank()) return@DownloadListener
+        view.downloadListener = com.jhaiian.clint.browser.webview.ClintDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            if (url.isBlank()) return@ClintDownloadListener
             val filename = com.jhaiian.clint.downloads.DownloadFilenameResolver.resolve(url, contentDisposition, mimeType)
-            com.jhaiian.clint.browser.webview.WebProfiles.cookieForAsync(url) { cookie ->
+            com.jhaiian.clint.profiles.WebProfiles.cookieForAsync(view, url) { cookie ->
                 runOnUiThread {
-                    if (com.jhaiian.clint.downloads.sendToExternalDownloadManager(this, url, mimeType)) return@runOnUiThread
-                    val headers = linkedMapOf<String, String>()
-                    if (!cookie.isNullOrBlank()) headers["Cookie"] = cookie
                     val ref = currentUrl()
-                    if (ref.isNotBlank()) headers["Referer"] = ref
-                    if (!userAgent.isNullOrBlank()) headers["User-Agent"] = userAgent
+                    val dmApp = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getString(com.jhaiian.clint.settings.downloads.DownloadSettingsKeys.DOWNLOAD_MANAGER_APP.key, "")
+                        .orEmpty()
+                    if (dmApp.isNotEmpty() && com.jhaiian.clint.downloads.sendToExternalDownloadManager(this, dmApp, url, filename, userAgent, ref, cookie)) {
+                        return@runOnUiThread
+                    }
                     com.jhaiian.clint.downloads.ClintDownloadManager.enqueue(
                         context = this,
                         url = url,
                         filename = filename,
-                        mimeType = mimeType,
-                        headers = headers
+                        userAgent = userAgent,
+                        referer = ref,
+                        cookies = cookie
                     )
                     android.widget.Toast.makeText(this, "Downloading $filename", android.widget.Toast.LENGTH_SHORT).show()
                 }

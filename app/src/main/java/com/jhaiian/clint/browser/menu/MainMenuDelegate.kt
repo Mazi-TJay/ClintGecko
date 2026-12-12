@@ -320,7 +320,7 @@ private fun MainActivity.toggleWebsiteBlocker() {
     }
 }
 
-private fun MainActivity.openReaderMode() {
+internal fun MainActivity.openReaderMode() {
     val wv = tabManager.activeTab?.webView ?: return
     val pageUrl = wv.url ?: return
     wv.extractReaderContent { raw ->

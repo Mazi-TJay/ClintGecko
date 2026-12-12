@@ -161,32 +161,6 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
     internal var cameraImageUri: Uri? = null
     internal var downloadDialogFolderPickerCallback: ((Uri) -> Unit)? = null
 
-    internal val geckoAndroidPermissionsLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        val callback = pendingGeckoAndroidPermissionCallback
-        pendingGeckoAndroidPermissionCallback = null
-        if (callback == null) return@registerForActivityResult
-        if (results.isNotEmpty() && results.values.all { it }) {
-            callback.grant()
-        } else {
-            callback.reject()
-        }
-    }
-
-    internal fun requestGeckoAndroidPermissions(
-        permissions: Array<String>,
-        callback: org.mozilla.geckoview.GeckoSession.PermissionDelegate.Callback
-    ) {
-        if (permissions.isEmpty()) {
-            callback.reject()
-            return
-        }
-        pendingGeckoAndroidPermissionCallback?.reject()
-        pendingGeckoAndroidPermissionCallback = callback
-        geckoAndroidPermissionsLauncher.launch(permissions)
-    }
-
     internal val voiceSearchLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->

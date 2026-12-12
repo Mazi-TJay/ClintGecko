@@ -33,6 +33,8 @@ import com.jhaiian.clint.settings.common.SettingsGroup
 import com.jhaiian.clint.settings.common.SettingsIconTile
 import com.jhaiian.clint.settings.common.SettingsRow
 import com.jhaiian.clint.settings.common.SettingsScreenScaffold
+import com.jhaiian.clint.settings.common.SettingsSection
+import com.jhaiian.clint.settings.common.SettingsSectionLabel
 import com.jhaiian.clint.settings.common.settingsSearchHighlight
 import com.jhaiian.clint.ui.ClintSlider
 import com.jhaiian.clint.ui.ClintSwitch

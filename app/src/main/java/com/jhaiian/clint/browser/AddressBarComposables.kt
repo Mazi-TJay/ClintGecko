@@ -61,7 +61,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.jhaiian.clint.browser.menu.onMenuDownloads
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -412,7 +414,7 @@ internal fun AddressBarRow(
                     if (!isIncognito) ProfileToolbarButton(activity)
                 }
                 ToolbarButton.DOWNLOADS -> {
-                    val activeDlCount = com.jhaiian.clint.downloads.DownloadStore.activeCount
+                    val activeDlCount = com.jhaiian.clint.downloads.ClintDownloadManager.activeCount()
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier

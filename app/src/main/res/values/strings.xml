@@ -3198,5 +3198,6 @@
     <string name="gestures_settings_title">Gestures</string>
     <string name="gestures_settings_summary">Draw shapes directly on webpages or swipe the address bar</string>
     <string name="video_player_button_mirror">Mirror</string>
+    <string name="video_player_mirror">Mirror</string>
     <string name="toolbar_button_downloads">Downloads</string>
 </resources>
