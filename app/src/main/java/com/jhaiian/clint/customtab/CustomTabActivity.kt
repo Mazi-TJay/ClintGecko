@@ -92,7 +92,7 @@ class CustomTabActivity : ClintActivity() {
                 runOnUiThread {
                     val ref = currentUrl()
                     val dmApp = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                        .getString(com.jhaiian.clint.settings.downloads.DownloadSettingsKeys.DOWNLOAD_MANAGER_APP.key, "")
+                        .getString(com.jhaiian.clint.settings.downloads.DownloadSettingsKeys.DOWNLOAD_MANAGER.key, "")
                         .orEmpty()
                     if (dmApp.isNotEmpty() && com.jhaiian.clint.downloads.sendToExternalDownloadManager(this, dmApp, url, filename, userAgent, ref, cookie)) {
                         return@runOnUiThread
