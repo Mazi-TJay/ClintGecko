@@ -3,6 +3,7 @@ package com.jhaiian.clint.browser.webview
 import android.app.ActivityManager
 import android.content.Context
 import androidx.preference.PreferenceManager
+import com.jhaiian.clint.util.ignoreErrors
 import org.mozilla.geckoview.GeckoPreferenceController
 
 object PerformancePrefs {
@@ -58,7 +59,7 @@ object PerformancePrefs {
 
     private fun write(rule: Rule) {
         val value = rule.value
-        runCatching {
+        ignoreErrors {
             when (value) {
                 is Boolean -> GeckoPreferenceController.setGeckoPref(rule.pref, value, GeckoPreferenceController.PREF_BRANCH_USER)
                 is Int -> GeckoPreferenceController.setGeckoPref(rule.pref, value, GeckoPreferenceController.PREF_BRANCH_USER)
@@ -69,6 +70,6 @@ object PerformancePrefs {
     }
 
     private fun clear(rule: Rule) {
-        runCatching { GeckoPreferenceController.clearGeckoUserPref(rule.pref) }
+        ignoreErrors { GeckoPreferenceController.clearGeckoUserPref(rule.pref) }
     }
 }

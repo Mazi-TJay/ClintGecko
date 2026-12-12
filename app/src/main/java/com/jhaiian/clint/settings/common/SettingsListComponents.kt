@@ -50,6 +50,7 @@ import com.jhaiian.clint.ui.rememberMaxContentWidth
 import kotlinx.coroutines.delay
 import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 fun SettingsScreenScaffold(
@@ -115,7 +116,7 @@ fun SettingsSectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SettingsIconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, colors: ClintColors, modifier: Modifier = Modifier, iconRes: Int? = null) {
+fun SettingsIconTile(icon: ImageVector, colors: ClintColors, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(40.dp)
@@ -123,11 +124,7 @@ fun SettingsIconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, colo
             .background(colors.primary.copy(alpha = 0.12f)),
         contentAlignment = Alignment.Center
     ) {
-        if (iconRes != null) {
-            Icon(androidx.compose.ui.res.painterResource(iconRes), contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
-        } else {
-            Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
-        }
+        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -181,14 +178,13 @@ fun Modifier.settingsSearchHighlight(title: String, highlightColor: Color): Modi
 
 @Composable
 fun SettingsRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     summary: String,
     colors: ClintColors,
     onClick: () -> Unit,
     enabled: Boolean = true,
     selected: Boolean = false,
-    iconRes: Int? = null,
     trailing: @Composable () -> Unit = {}
 ) {
     Row(
@@ -202,7 +198,7 @@ fun SettingsRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsIconTile(icon, colors, iconRes = iconRes)
+        SettingsIconTile(icon, colors)
         Column(Modifier.weight(1f).padding(start = 16.dp, end = 12.dp)) {
             Text(title, color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)
             if (summary.isNotEmpty()) {

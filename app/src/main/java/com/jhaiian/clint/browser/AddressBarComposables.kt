@@ -1,16 +1,8 @@
 package com.jhaiian.clint.browser
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -69,7 +61,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
@@ -88,20 +79,45 @@ import androidx.compose.ui.window.PopupProperties
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.delegates.clipboardHasText
 import com.jhaiian.clint.browser.delegates.copyCurrentPageLink
-import com.jhaiian.clint.browser.delegates.navGoBack
-import com.jhaiian.clint.browser.delegates.navGoForward
-import com.jhaiian.clint.browser.delegates.navRefreshOrStop
-import com.jhaiian.clint.browser.delegates.navToggleBookmark
 import com.jhaiian.clint.browser.delegates.pasteAndGo
 import com.jhaiian.clint.browser.delegates.pasteIntoSearch
 import com.jhaiian.clint.browser.delegates.openTranslatePage
-import com.jhaiian.clint.browser.gestures.executeBrowserGesture
-import com.jhaiian.clint.browser.gestures.showGestureFeedback
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.extensions.ExtensionIconTile
 import com.jhaiian.clint.extensions.ExtensionInfo
 import com.jhaiian.clint.extensions.ExtensionStatus
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import androidx.compose.material.icons.Icons
+import com.jhaiian.clint.browser.menu.ExtensionsSearchBarButton
+import com.jhaiian.clint.browser.menu.MenuTriggerButton
+import com.jhaiian.clint.browser.menu.onMenuExtensionClick
+import com.jhaiian.clint.browser.menu.onMenuOpenExtensionSettings
+import com.jhaiian.clint.browser.toolbar.ToolbarButton
+import com.jhaiian.clint.browser.toolbar.searchBarShape
+import com.jhaiian.clint.mediacapture.MediaCaptureStore
+import com.jhaiian.clint.profiles.ProfileToolbarButton
+import com.jhaiian.clint.translation.EmptyPageTranslationState
+import com.jhaiian.clint.ui.status.formatCompactCount
+import com.jhaiian.clint.util.stripUrlForDisplay
+
+@Composable
+private fun AddressBarHomeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalClintColors.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Home,
+            contentDescription = stringResource(R.string.home),
+            tint = colors.iconTint,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
 
 @Composable
 internal fun AddressBarRow(
@@ -118,6 +134,7 @@ internal fun AddressBarRow(
     onSwipeTabChange: (Int) -> Boolean,
     onSiteInfoClick: () -> Unit = {},
     showHomeButton: Boolean = false,
+    homeButtonOnRight: Boolean = false,
     stripUrlScheme: Boolean = false,
     onHomeClick: () -> Unit = {},
     openTabsSwipeDirection: Int = 0,
@@ -127,7 +144,7 @@ internal fun AddressBarRow(
     val colors = LocalClintColors.current
     val density = LocalDensity.current
     val mediaCaptureCount = if (isMediaCaptureEnabled && activeTabId != null) {
-        val items by com.jhaiian.clint.mediacapture.MediaCaptureStore.observe(activeTabId).collectAsState()
+        val items by MediaCaptureStore.observe(activeTabId).collectAsState()
         items.size
     } else 0
     val addressBarHint = stringResource(
@@ -141,9 +158,9 @@ internal fun AddressBarRow(
     var showEditMenu by remember { mutableStateOf(false) }
     var canPaste by remember { mutableStateOf(false) }
     val activeWebView = remember(activeTabId, activity.uiState.tabsRevision) {
-        activity.tabManager.tabs.firstOrNull { it.id == activeTabId }?.webView
+        activity.tabManager.find(activeTabId)?.webView
     }
-    val translationState by (activeWebView?.translator?.state ?: com.jhaiian.clint.translation.EmptyPageTranslationState).collectAsState()
+    val translationState by (activeWebView?.translator?.state ?: EmptyPageTranslationState).collectAsState()
     val showTranslateButton = activity.uiState.showTranslateButton && addressBarText.isNotEmpty() &&
         (translationState.canTranslate || translationState.isRequested)
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -167,50 +184,23 @@ internal fun AddressBarRow(
     ) {
         if (isIncognito) {
             Icon(
-                painter = painterResource(R.drawable.pui_ic_incognito),
+                imageVector = Icons.Filled.VisibilityOff,
                 contentDescription = stringResource(R.string.incognito),
                 tint = colors.iconTint,
                 modifier = Modifier.padding(end = 8.dp).size(20.dp)
             )
         }
-        if (showHomeButton) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .padding(end = 6.dp)
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onHomeClick)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.pui_ic_home),
-                    contentDescription = stringResource(R.string.home),
-                    tint = colors.iconTint,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+        if (showHomeButton && !homeButtonOnRight) {
+            AddressBarHomeButton(onClick = onHomeClick, modifier = Modifier.padding(end = 6.dp))
         }
-        val gesturesEnabled = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.isEnabled(activity)
-        val doubleTapAction = if (gesturesEnabled) {
-            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_DOUBLE_TAP)
-        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
-        val swipeUpAction = if (gesturesEnabled) {
-            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_UP)
-        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
-        val swipeDownAction = if (gesturesEnabled) {
-            com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_DOWN)
-        } else com.jhaiian.clint.browser.gestures.GestureAction.NONE
         Surface(
             color = colors.addressBarColor,
-            shape = com.jhaiian.clint.browser.toolbar.searchBarShape(activity.uiState.toolbarLayout.searchShape),
+            shape = searchBarShape(activity.uiState.toolbarLayout.searchShape),
             modifier = Modifier
                 .weight(1f)
                 .height(if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
                 .combinedClickable(
                     onClick = onAddressBarClick,
-                    onDoubleClick = if (doubleTapAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE) ({
-                        activity.executeBrowserGesture(doubleTapAction)
-                    }) else null,
                     onLongClick = {
                         canPaste = activity.clipboardHasText()
                         if (addressBarText.isNotEmpty() || canPaste) {
@@ -231,64 +221,12 @@ internal fun AddressBarRow(
                         }
                         when {
                             value <= -swipeThresholdPx -> {
-                                if (gesturesEnabled) {
-                                    val action = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(
-                                        activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_LEFT
-                                    )
-                                    when (action) {
-                                        com.jhaiian.clint.browser.gestures.GestureAction.NEXT_TAB -> {
-                                            swipeDirection = -1
-                                            if (onSwipeTabChange(-1)) {
-                                                activity.showGestureFeedback(action.label)
-                                                dragOffset = 0f
-                                            } else settle(value)
-                                        }
-                                        com.jhaiian.clint.browser.gestures.GestureAction.PREV_TAB -> {
-                                            swipeDirection = 1
-                                            if (onSwipeTabChange(1)) {
-                                                activity.showGestureFeedback(action.label)
-                                                dragOffset = 0f
-                                            } else settle(value)
-                                        }
-                                        else -> {
-                                            activity.executeBrowserGesture(action)
-                                            settle(value)
-                                        }
-                                    }
-                                } else {
-                                    swipeDirection = -1
-                                    if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
-                                }
+                                swipeDirection = -1
+                                if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
                             }
                             value >= swipeThresholdPx -> {
-                                if (gesturesEnabled) {
-                                    val action = com.jhaiian.clint.browser.gestures.BrowserGestureSettings.actionFor(
-                                        activity, com.jhaiian.clint.browser.gestures.GestureSlot.BAR_SWIPE_RIGHT
-                                    )
-                                    when (action) {
-                                        com.jhaiian.clint.browser.gestures.GestureAction.PREV_TAB -> {
-                                            swipeDirection = 1
-                                            if (onSwipeTabChange(1)) {
-                                                activity.showGestureFeedback(action.label)
-                                                dragOffset = 0f
-                                            } else settle(value)
-                                        }
-                                        com.jhaiian.clint.browser.gestures.GestureAction.NEXT_TAB -> {
-                                            swipeDirection = -1
-                                            if (onSwipeTabChange(-1)) {
-                                                activity.showGestureFeedback(action.label)
-                                                dragOffset = 0f
-                                            } else settle(value)
-                                        }
-                                        else -> {
-                                            activity.executeBrowserGesture(action)
-                                            settle(value)
-                                        }
-                                    }
-                                } else {
-                                    swipeDirection = 1
-                                    if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
-                                }
+                                swipeDirection = 1
+                                if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
                             }
                             else -> settle(value)
                         }
@@ -296,35 +234,13 @@ internal fun AddressBarRow(
                 )
                 .draggable(
                     orientation = Orientation.Vertical,
-                    enabled = openTabsSwipeDirection != 0 || swipeUpAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE || swipeDownAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE,
+                    enabled = openTabsSwipeDirection != 0,
                     state = verticalDragState,
                     onDragStopped = { velocity ->
-                        val dy = verticalDrag
+                        val distance = verticalDrag * openTabsSwipeDirection
+                        val fling = velocity * openTabsSwipeDirection
                         verticalDrag = 0f
-                        if (gesturesEnabled) {
-                            when {
-                                (dy <= -openTabsThresholdPx || (dy < 0f && velocity <= -openTabsFlingPx)) && swipeUpAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE -> {
-                                    if (swipeUpAction == com.jhaiian.clint.browser.gestures.GestureAction.OPEN_TABS) {
-                                        onTabCountClick()
-                                        activity.showGestureFeedback(swipeUpAction.label)
-                                    } else {
-                                        activity.executeBrowserGesture(swipeUpAction)
-                                    }
-                                }
-                                (dy >= openTabsThresholdPx || (dy > 0f && velocity >= openTabsFlingPx)) && swipeDownAction != com.jhaiian.clint.browser.gestures.GestureAction.NONE -> {
-                                    if (swipeDownAction == com.jhaiian.clint.browser.gestures.GestureAction.OPEN_TABS) {
-                                        onTabCountClick()
-                                        activity.showGestureFeedback(swipeDownAction.label)
-                                    } else {
-                                        activity.executeBrowserGesture(swipeDownAction)
-                                    }
-                                }
-                            }
-                        } else if (openTabsSwipeDirection != 0) {
-                            val distance = dy * openTabsSwipeDirection
-                            val fling = velocity * openTabsSwipeDirection
-                            if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
-                        }
+                        if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
                     }
                 )
         ) {
@@ -372,28 +288,12 @@ internal fun AddressBarRow(
                             } else Modifier
                         )
                 ) {
-                    if (!hasSiteInfo) {
-                        Icon(
-                            painter = painterResource(R.drawable.pui_ic_search),
-                            contentDescription = null,
-                            tint = colors.iconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    } else if (isSecure) {
-                        Icon(
-                            painter = painterResource(R.drawable.pui_ic_lock),
-                            contentDescription = stringResource(R.string.site_info_title),
-                            tint = colors.iconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.LockOpen,
-                            contentDescription = stringResource(R.string.site_info_title),
-                            tint = colors.iconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = if (!hasSiteInfo) Icons.Filled.Search else if (isSecure) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                        contentDescription = if (hasSiteInfo) stringResource(R.string.site_info_title) else null,
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
                 AnimatedContent(
                     targetState = addressBarText,
@@ -411,7 +311,7 @@ internal fun AddressBarRow(
                     modifier = Modifier.padding(start = 4.dp).weight(1f)
                 ) { text ->
                     Text(
-                        text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) com.jhaiian.clint.util.stripUrlForDisplay(text) else text,
+                        text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) stripUrlForDisplay(text) else text,
                         color = if (text.isEmpty()) colors.secondaryText else colors.onSurface,
                         fontSize = 16.sp,
                         maxLines = 1,
@@ -438,7 +338,7 @@ internal fun AddressBarRow(
                             )
                         } else {
                             Icon(
-                                painter = painterResource(R.drawable.pui_ic_translate),
+                                imageVector = Icons.Filled.Translate,
                                 contentDescription = stringResource(R.string.translation_menu_translate),
                                 tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
                                 modifier = Modifier.size(20.dp)
@@ -448,61 +348,21 @@ internal fun AddressBarRow(
                 }
             }
         }
-        if (LocalConfiguration.current.screenWidthDp >= 600) {
-            val state = activity.uiState
-            val shareEnabled = state.hasActiveUrl && !state.isHomePage
-            TabletNavIconButton(
-                painter = painterResource(R.drawable.pui_ic_back),
-                contentDescription = stringResource(R.string.back),
-                enabled = state.canGoBack,
-                onClick = { activity.navGoBack() }
-            )
-            TabletNavIconButton(
-                painter = painterResource(R.drawable.pui_ic_forward),
-                contentDescription = stringResource(R.string.forward),
-                enabled = state.canGoForward,
-                onClick = { activity.navGoForward() }
-            )
-            TabletNavIconButton(
-                painter = painterResource(if (state.isPageLoading) R.drawable.pui_ic_close else R.drawable.pui_ic_reload),
-                contentDescription = stringResource(R.string.refresh),
-                enabled = true,
-                onClick = { activity.navRefreshOrStop() }
-            )
-            if (state.isBookmarked) {
-                TabletNavIconButton(
-                    icon = Icons.Filled.Bookmark,
-                    contentDescription = stringResource(R.string.content_desc_bookmark),
-                    enabled = state.hasActiveUrl,
-                    onClick = { activity.navToggleBookmark() }
-                )
-            } else {
-                TabletNavIconButton(
-                    painter = painterResource(R.drawable.pui_ic_bookmark),
-                    contentDescription = stringResource(R.string.content_desc_bookmark),
-                    enabled = state.hasActiveUrl,
-                    onClick = { activity.navToggleBookmark() }
-                )
-            }
-            TabletNavIconButton(
-                painter = painterResource(R.drawable.pui_ic_share),
-                contentDescription = stringResource(R.string.share_url),
-                enabled = shareEnabled,
-                onClick = { activity.onMenuShare() }
-            )
+        if (showHomeButton && homeButtonOnRight) {
+            AddressBarHomeButton(onClick = onHomeClick, modifier = Modifier.padding(start = 6.dp))
         }
         activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
             when (button) {
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.EXTENSIONS -> {
+                ToolbarButton.EXTENSIONS -> {
                     val pinnedLimit = ClintExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
                     val pinnedExtensions = visiblePinnedExtensions(isIncognito)
                     val overflowIds = pinnedExtensions.drop(pinnedLimit).map { it.id }.toSet()
                     PinnedExtensionButtons(activity, pinnedExtensions.take(pinnedLimit))
                     if (ClintExtensions.buttonPinned || overflowIds.isNotEmpty()) {
-                        com.jhaiian.clint.browser.menu.ExtensionsSearchBarButton(activity, overflowIds)
+                        ExtensionsSearchBarButton(activity, overflowIds)
                     }
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.MEDIA_CAPTURE -> {
+                ToolbarButton.MEDIA_CAPTURE -> {
                     if (isMediaCaptureEnabled) {
                         Box(
                             modifier = Modifier
@@ -517,7 +377,7 @@ internal fun AddressBarRow(
                                     .clickable(onClick = onMediaCaptureClick)
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.pui_ic_video),
+                                    imageVector = Icons.Filled.VideoLibrary,
                                     contentDescription = stringResource(R.string.menu_media_capture),
                                     tint = colors.iconTint,
                                     modifier = Modifier.size(20.dp)
@@ -536,7 +396,7 @@ internal fun AddressBarRow(
                                         .padding(horizontal = 3.dp)
                                 ) {
                                     Text(
-                                        text = com.jhaiian.clint.ui.status.formatCompactCount(mediaCaptureCount.toLong()),
+                                        text = formatCompactCount(mediaCaptureCount.toLong()),
                                         color = colors.onPrimary,
                                         fontSize = 9.sp,
                                         lineHeight = 9.sp,
@@ -548,62 +408,57 @@ internal fun AddressBarRow(
                         }
                     }
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.DOWNLOADS -> {
-                    val downloads by com.jhaiian.clint.downloads.ClintDownloadManager.downloadsFlow.collectAsState()
-                    val pendingDownloadCount = downloads.count { it.status in com.jhaiian.clint.downloads.DownloadStatus.RUNNING_OR_QUEUED }
+                ToolbarButton.PROFILE -> {
+                    if (!isIncognito) ProfileToolbarButton(activity)
+                }
+                ToolbarButton.DOWNLOADS -> {
+                    val activeDlCount = com.jhaiian.clint.downloads.DownloadStore.activeCount
                     Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .padding(start = 10.dp)
-                            .size(34.dp)
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clip(RoundedCornerShape(8.dp))
-                                .combinedClickable(
-                                    onClick = { activity.onMenuDownloads() },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        activity.onMenuOpenDownloadSettings()
-                                    }
-                                )
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.pui_ic_download),
-                                contentDescription = stringResource(R.string.menu_downloads),
-                                tint = colors.iconTint,
-                                modifier = Modifier.size(20.dp)
+                            .padding(start = 6.dp)
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .combinedClickable(
+                                onClick = { activity.onMenuDownloads() },
+                                onLongClickLabel = stringResource(R.string.download_settings_title),
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val i = android.content.Intent(activity, com.jhaiian.clint.settings.SettingsActivity::class.java)
+                                        .putExtra("destination", "downloads")
+                                    activity.startActivity(i)
+                                }
                             )
-                        }
-                        if (pendingDownloadCount > 0) {
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.pui_ic_download),
+                            contentDescription = stringResource(R.string.menu_downloads),
+                            tint = colors.primary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        if (activeDlCount > 0) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .offset(x = 2.dp, y = (-2).dp)
-                                    .defaultMinSize(minWidth = 13.dp)
-                                    .height(13.dp)
-                                    .clip(RoundedCornerShape(6.5.dp))
+                                    .padding(top = 4.dp, end = 3.dp)
+                                    .defaultMinSize(minWidth = 15.dp, minHeight = 15.dp)
+                                    .clip(CircleShape)
                                     .background(colors.primary)
                                     .padding(horizontal = 3.dp)
                             ) {
                                 Text(
-                                    text = com.jhaiian.clint.ui.status.formatCompactCount(pendingDownloadCount.toLong()),
+                                    text = if (activeDlCount > 99) "99+" else activeDlCount.toString(),
                                     color = colors.onPrimary,
                                     fontSize = 9.sp,
-                                    lineHeight = 9.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 10.sp
                                 )
                             }
                         }
                     }
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.PROFILE -> {
-                    if (!isIncognito) com.jhaiian.clint.profiles.ProfileToolbarButton(activity)
-                }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.TAB_COUNT -> {
+                ToolbarButton.TAB_COUNT -> {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -641,9 +496,9 @@ internal fun AddressBarRow(
                         )
                     }
                 }
-                com.jhaiian.clint.browser.toolbar.ToolbarButton.MENU -> {
+                ToolbarButton.MENU -> {
                     Box(modifier = Modifier.padding(start = 4.dp).size(40.dp), contentAlignment = Alignment.Center) {
-                        com.jhaiian.clint.browser.menu.MenuTriggerButton(activity)
+                        MenuTriggerButton(activity)
                     }
                 }
             }
@@ -656,58 +511,6 @@ private fun visiblePinnedExtensions(isIncognito: Boolean): List<ExtensionInfo> {
     if (pinnedIds.isEmpty()) return emptyList()
     return ClintExtensions.extensions.filter {
         it.id in pinnedIds && it.status == ExtensionStatus.ON && (!isIncognito || it.allowedInPrivate)
-    }
-}
-
-@Composable
-private fun TabletNavIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = LocalClintColors.current
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .padding(start = 6.dp)
-            .size(34.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1.0f else 0.38f)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = colors.iconTint,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-@Composable
-private fun TabletNavIconButton(
-    painter: androidx.compose.ui.graphics.painter.Painter,
-    contentDescription: String,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = LocalClintColors.current
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .padding(start = 6.dp)
-            .size(34.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1.0f else 0.38f)
-    ) {
-        Icon(
-            painter = painter,
-            contentDescription = contentDescription,
-            tint = colors.iconTint,
-            modifier = Modifier.size(20.dp)
-        )
     }
 }
 
