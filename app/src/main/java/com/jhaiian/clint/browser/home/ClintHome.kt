@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jhaiian.clint.R
@@ -132,7 +133,7 @@ internal fun isClintHomeUrl(url: String?): Boolean {
 
 internal class HomeSite(val url: String, val title: String, val faviconUrl: String)
 
-internal class HomeAction(val icon: ImageVector, val labelRes: Int, val onClick: () -> Unit)
+internal class HomeAction(val icon: ImageVector, val labelRes: Int, val iconRes: Int? = null, val onClick: () -> Unit)
 
 internal fun hostOf(url: String): String =
     runCatching { Uri.parse(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
@@ -392,16 +393,16 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         val showFavorites = layout.showFavorites
         val actions = layout.quickActions.map { key ->
             when (key) {
-                HOMEPAGE_ACTION_BOOKMARKS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuBookmarks() }
-                HOMEPAGE_ACTION_HISTORY -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuHistory() }
-                HOMEPAGE_ACTION_DOWNLOADS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuDownloads() }
-                HOMEPAGE_ACTION_SETTINGS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuSettings() }
-                HOMEPAGE_ACTION_EXTENSIONS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuOpenExtensionsSettings() }
-                HOMEPAGE_ACTION_PROFILES -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuOpenProfiles() }
+                HOMEPAGE_ACTION_BOOKMARKS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_bookmark) { activity.onMenuBookmarks() }
+                HOMEPAGE_ACTION_HISTORY -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_history) { activity.onMenuHistory() }
+                HOMEPAGE_ACTION_DOWNLOADS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_download) { activity.onMenuDownloads() }
+                HOMEPAGE_ACTION_SETTINGS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_settings) { activity.onMenuSettings() }
+                HOMEPAGE_ACTION_EXTENSIONS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_extensions) { activity.onMenuOpenExtensionsSettings() }
+                HOMEPAGE_ACTION_PROFILES -> HomeAction(homepageActionIcon(key), homepageActionLabel(key), R.drawable.pui_ic_profile) { activity.onMenuOpenProfiles() }
                 else -> if (isIncognito) {
                     HomeAction(Icons.Filled.Tab, R.string.home_normal_mode) { activity.switchToTabMode(false) }
                 } else {
-                    HomeAction(Icons.Filled.VisibilityOff, R.string.incognito) { activity.switchToTabMode(true) }
+                    HomeAction(Icons.Filled.VisibilityOff, R.string.incognito, R.drawable.pui_ic_incognito) { activity.switchToTabMode(true) }
                 }
             }
         }

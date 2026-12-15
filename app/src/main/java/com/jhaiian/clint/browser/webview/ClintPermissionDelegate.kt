@@ -54,10 +54,24 @@ internal class ClintPermissionDelegate(private val view: ClintWebView) : GeckoSe
         permissions: Array<out String>?,
         callback: GeckoSession.PermissionDelegate.Callback
     ) {
-        val granted = permissions.orEmpty().all {
+        val requested = permissions.orEmpty().map { it }.toTypedArray()
+        val granted = requested.all {
             ContextCompat.checkSelfPermission(view.context, it) == PackageManager.PERMISSION_GRANTED
         }
-        if (granted) callback.grant() else callback.reject()
+        if (granted) {
+            callback.grant()
+            return
+        }
+        val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<com.jhaiian.clint.base.ClintActivity>()
+            .firstOrNull()
+        if (activity != null && requested.isNotEmpty()) {
+            activity.requestSystemPermission(*requested) { ok ->
+                if (ok) callback.grant() else callback.reject()
+            }
+        } else {
+            callback.reject()
+        }
     }
 
     override fun onMediaPermissionRequest(

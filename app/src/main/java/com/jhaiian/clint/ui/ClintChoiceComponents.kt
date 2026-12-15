@@ -62,7 +62,6 @@ fun SelectableCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = bottomSpacing)
-            .alpha(if (selected) 1.0f else 0.45f)
             .semantics { this.selected = selected },
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = cardBackground),

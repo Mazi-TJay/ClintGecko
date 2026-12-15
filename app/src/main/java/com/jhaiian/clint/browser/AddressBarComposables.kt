@@ -59,11 +59,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.jhaiian.clint.browser.gestures.BrowserGestureSettings
+import com.jhaiian.clint.browser.gestures.GestureAction
+import com.jhaiian.clint.browser.gestures.GestureSlot
+import com.jhaiian.clint.browser.gestures.executeBrowserGesture
 import com.jhaiian.clint.browser.menu.onMenuDownloads
+import com.jhaiian.clint.browser.menu.onMenuShare
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -186,7 +192,7 @@ internal fun AddressBarRow(
     ) {
         if (isIncognito) {
             Icon(
-                imageVector = Icons.Filled.VisibilityOff,
+                painter = painterResource(R.drawable.pui_ic_incognito),
                 contentDescription = stringResource(R.string.incognito),
                 tint = colors.iconTint,
                 modifier = Modifier.padding(end = 8.dp).size(20.dp)
@@ -221,14 +227,53 @@ internal fun AddressBarRow(
                         val settle: suspend (Float) -> Unit = { start ->
                             androidx.compose.animation.core.animate(start, 0f, animationSpec = tween(220)) { v, _ -> dragOffset = v }
                         }
+                        val gesturesEnabled = BrowserGestureSettings.isEnabled(activity)
                         when {
                             value <= -swipeThresholdPx -> {
-                                swipeDirection = -1
-                                if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                if (gesturesEnabled) {
+                                    val action = BrowserGestureSettings.actionFor(activity, GestureSlot.BAR_SWIPE_LEFT)
+                                    when (action) {
+                                        GestureAction.NEXT_TAB -> {
+                                            swipeDirection = -1
+                                            if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                        }
+                                        GestureAction.PREV_TAB -> {
+                                            swipeDirection = 1
+                                            if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                        }
+                                        GestureAction.NONE -> settle(value)
+                                        else -> {
+                                            activity.executeBrowserGesture(action)
+                                            settle(value)
+                                        }
+                                    }
+                                } else {
+                                    swipeDirection = -1
+                                    if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                }
                             }
                             value >= swipeThresholdPx -> {
-                                swipeDirection = 1
-                                if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                if (gesturesEnabled) {
+                                    val action = BrowserGestureSettings.actionFor(activity, GestureSlot.BAR_SWIPE_RIGHT)
+                                    when (action) {
+                                        GestureAction.PREV_TAB -> {
+                                            swipeDirection = 1
+                                            if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                        }
+                                        GestureAction.NEXT_TAB -> {
+                                            swipeDirection = -1
+                                            if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                        }
+                                        GestureAction.NONE -> settle(value)
+                                        else -> {
+                                            activity.executeBrowserGesture(action)
+                                            settle(value)
+                                        }
+                                    }
+                                } else {
+                                    swipeDirection = 1
+                                    if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                }
                             }
                             else -> settle(value)
                         }
@@ -499,6 +544,73 @@ internal fun AddressBarRow(
                     }
                 }
                 ToolbarButton.MENU -> {
+                    val isTablet = LocalConfiguration.current.screenWidthDp >= 600
+                    if (isTablet) {
+                        val ui = activity.uiState
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.padding(start = 6.dp)
+                        ) {
+                            IconButton(
+                                onClick = { activity.navGoBack() },
+                                enabled = ui.canGoBack,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.pui_ic_back),
+                                    contentDescription = stringResource(R.string.back),
+                                    tint = colors.iconTint.copy(alpha = if (ui.canGoBack) 1f else 0.35f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { activity.navGoForward() },
+                                enabled = ui.canGoForward,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.pui_ic_forward),
+                                    contentDescription = stringResource(R.string.menu_forward),
+                                    tint = colors.iconTint.copy(alpha = if (ui.canGoForward) 1f else 0.35f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { activity.navRefreshOrStop() },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(if (ui.isLoading) R.drawable.pui_ic_close else R.drawable.pui_ic_reload),
+                                    contentDescription = stringResource(if (ui.isLoading) R.string.menu_stop else R.string.menu_refresh),
+                                    tint = colors.iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { activity.navToggleBookmark() },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.pui_ic_bookmark),
+                                    contentDescription = stringResource(R.string.menu_bookmarks),
+                                    tint = if (ui.isBookmarked) colors.primary else colors.iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { activity.onMenuShare() },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.pui_ic_share),
+                                    contentDescription = stringResource(R.string.download_menu_share),
+                                    tint = colors.iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
                     Box(modifier = Modifier.padding(start = 4.dp).size(40.dp), contentAlignment = Alignment.Center) {
                         MenuTriggerButton(activity)
                     }

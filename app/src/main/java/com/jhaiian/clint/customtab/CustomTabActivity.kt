@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
@@ -125,6 +126,7 @@ class CustomTabActivity : ClintActivity() {
                         title = pageTitle,
                         url = pageUrl,
                         onClose = { finish() },
+                        onDownloads = { startActivity(Intent(this@CustomTabActivity, com.jhaiian.clint.downloads.DownloadsActivity::class.java)) },
                         onShare = { shareCurrent() },
                         onCopy = { copyCurrent() },
                         onOpenInClint = { openInClint() }
@@ -201,6 +203,7 @@ private fun CustomTabBar(
     title: String,
     url: String,
     onClose: () -> Unit,
+    onDownloads: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
     onOpenInClint: () -> Unit
@@ -242,6 +245,9 @@ private fun CustomTabBar(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false }
             ) {
+                ListMenuItem(Icons.Filled.Download, stringResource(R.string.menu_downloads), checked = false) {
+                    menuOpen = false; onDownloads()
+                }
                 ListMenuItem(Icons.Filled.Share, stringResource(R.string.download_menu_share), checked = false) {
                     menuOpen = false; onShare()
                 }

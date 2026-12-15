@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,10 +75,22 @@ private fun formatBitrate(bitsPerSec: Long): String {
 
 @Composable
 internal fun mediaCaptureTitle(media: DetectedMedia): String {
+    val urlName = remember(media.url) {
+        runCatching {
+            val seg = Uri.parse(media.url).lastPathSegment?.substringBefore('?')?.trim().orEmpty()
+            val decoded = Uri.decode(seg)
+            val lower = decoded.lowercase(Locale.ROOT)
+            if (decoded.isBlank() || lower in setOf("index.m3u8", "master.m3u8", "playlist.m3u8", "manifest.mpd", "video.mp4", "stream.mp4")) {
+                null
+            } else {
+                decoded
+            }
+        }.getOrNull()
+    }
+    urlName?.let { return it }
     media.label?.takeIf { it.isNotBlank() }?.let { return it }
     if (media.width != null && media.height != null) return "${media.width}×${media.height}"
-    val name = remember(media.url) { runCatching { Uri.parse(media.url).lastPathSegment }.getOrNull() }
-    return name?.takeIf { it.isNotBlank() } ?: media.format
+    return media.format
 }
 
 private fun mediaCaptureLanguage(media: DetectedMedia): String? {
@@ -338,19 +351,50 @@ internal fun MediaCaptureRow(
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
-            if (chips.isNotEmpty()) {
+            val resLabel = if (media.width != null && media.height != null) "${media.width}×${media.height}" else null
+            val displayChips = if (resLabel != null && !title.contains(resLabel)) {
+                listOf(MediaInfoChip(resLabel)) + chips
+            } else {
+                chips
+            }
+            if (displayChips.isNotEmpty()) {
                 MediaCaptureFlowRow(Modifier.padding(top = 6.dp)) {
-                    chips.forEach { MediaInfoChipView(it) }
+                    displayChips.forEach { MediaInfoChipView(it) }
                 }
             }
         }
-        if (!selectionMode) Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
+        if (!selectionMode) Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { startExternalStream(context, media) },
+                modifier = Modifier.size(36.dp)
+            ) {
                 Icon(
-                    Icons.Filled.MoreVert,
+                    painter = painterResource(R.drawable.pui_ic_play),
+                    contentDescription = stringResource(R.string.media_capture_menu_stream),
+                    tint = colors.primary,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            if (onPreview != null) {
+                IconButton(
+                    onClick = onPreview,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.pui_ic_eye),
+                        contentDescription = stringResource(R.string.media_capture_menu_preview),
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+            Box {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.pui_ic_more),
                     contentDescription = stringResource(R.string.media_capture_more_options),
                     tint = colors.iconTint.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
             ClintDropdownMenu(
@@ -391,6 +435,7 @@ internal fun MediaCaptureRow(
                     menuExpanded = false
                     shareDownloadLink(context, media.url)
                 }
+            }
             }
         }
     }
