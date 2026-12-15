@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,6 +66,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.jhaiian.clint.browser.delegates.navGoBack
+import com.jhaiian.clint.browser.delegates.navGoForward
+import com.jhaiian.clint.browser.delegates.navRefreshOrStop
+import com.jhaiian.clint.browser.delegates.navToggleBookmark
 import com.jhaiian.clint.browser.gestures.BrowserGestureSettings
 import com.jhaiian.clint.browser.gestures.GestureAction
 import com.jhaiian.clint.browser.gestures.GestureSlot
@@ -571,7 +577,7 @@ internal fun AddressBarRow(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.pui_ic_forward),
-                                    contentDescription = stringResource(R.string.menu_forward),
+                                    contentDescription = "Forward",
                                     tint = colors.iconTint.copy(alpha = if (ui.canGoForward) 1f else 0.35f),
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -581,8 +587,8 @@ internal fun AddressBarRow(
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
-                                    painter = painterResource(if (ui.isLoading) R.drawable.pui_ic_close else R.drawable.pui_ic_reload),
-                                    contentDescription = stringResource(if (ui.isLoading) R.string.menu_stop else R.string.menu_refresh),
+                                    painter = painterResource(if (ui.isPageLoading) R.drawable.pui_ic_close else R.drawable.pui_ic_reload),
+                                    contentDescription = if (ui.isPageLoading) "Stop" else "Refresh",
                                     tint = colors.iconTint,
                                     modifier = Modifier.size(20.dp)
                                 )
