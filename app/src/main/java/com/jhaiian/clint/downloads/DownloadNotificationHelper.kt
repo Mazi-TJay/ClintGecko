@@ -111,6 +111,17 @@ internal object DownloadNotificationHelper {
             description = context.getString(R.string.download_event_notification_channel_desc)
         }
         nm.createNotificationChannel(eventChannel)
+        val liveChannel = NotificationChannel(
+            ClintDownloadManager.LIVE_CHANNEL_ID,
+            context.getString(R.string.download_live_notification_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = context.getString(R.string.download_live_notification_channel_desc)
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+        }
+        nm.createNotificationChannel(liveChannel)
     }
 
     fun buildSummaryNotification(context: Context, activeCount: Int): Notification {
@@ -559,7 +570,10 @@ internal object DownloadNotificationHelper {
         showPause: Boolean,
         contentIntent: PendingIntent
     ) {
-        val builder = Notification.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        if (nm.getNotificationChannel(ClintDownloadManager.LIVE_CHANNEL_ID) == null) {
+            createNotificationChannel(context)
+        }
+        val builder = Notification.Builder(context, ClintDownloadManager.LIVE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(contentText)
@@ -576,11 +590,13 @@ internal object DownloadNotificationHelper {
         }
 
         if (appearance.notifProgress) {
-            builder.setStyle(
-                Notification.ProgressStyle()
-                    .setProgress(progress)
-                    .setProgressIndeterminate(indeterminate)
-            )
+            val style = Notification.ProgressStyle()
+                .setProgressIndeterminate(indeterminate)
+            if (!indeterminate) {
+                style.addProgressSegment(Notification.ProgressStyle.Segment(100))
+                    .setProgress(progress.coerceIn(0, 100))
+            }
+            builder.setStyle(style)
         } else {
             builder.setStyle(Notification.BigTextStyle().bigText(contentText))
         }
