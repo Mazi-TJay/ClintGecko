@@ -215,6 +215,18 @@ private fun MediaInfoChipView(chip: MediaInfoChip) {
     )
 }
 
+private fun startExternalStream(context: Context, media: DetectedMedia) {
+    val mime = media.mimeType ?: when (media.kind) {
+        MediaKind.AUDIO -> "audio/*"
+        MediaKind.SUBTITLE -> "text/*"
+        MediaKind.VIDEO -> "video/*"
+    }
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(Uri.parse(media.url), mime)
+    }
+    ignoreErrors { context.startActivity(Intent.createChooser(intent, media.url)) }
+}
+
 private fun shareDownloadLink(context: Context, url: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
