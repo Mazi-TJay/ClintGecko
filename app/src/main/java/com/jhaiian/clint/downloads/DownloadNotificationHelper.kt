@@ -575,6 +575,7 @@ internal object DownloadNotificationHelper {
         }
         val builder = Notification.Builder(context, ClintDownloadManager.LIVE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
+            .setLargeIcon(Icon.createWithResource(context, R.drawable.ic_clint_logo))
             .setContentTitle(item.filename)
             .setContentText(contentText)
             .setOngoing(true)
