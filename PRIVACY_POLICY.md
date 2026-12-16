@@ -1,6 +1,6 @@
 # Privacy Policy for Clint Gecko
 
-*Last updated: December 11, 2026*
+*Last updated: December 12, 2026*
 
 ## Overview
 
@@ -223,6 +223,7 @@ Clint Gecko supports browser extensions through Gecko's WebExtensions system. Ex
 - Before an extension is installed, Clint Gecko shows the permissions it requests, including which websites it can access and any data collection it declares, and asks you to approve or cancel. Extensions can also ask for extra permissions later, and you'll be asked again.
 - You can turn an extension off, remove it, or change its optional permissions at any time from the Extensions screen.
 - Gecko may periodically contact Mozilla's Add-ons servers to check for updates to extensions you've installed from there. When it does, your IP address is visible to Mozilla for that request, the same as visiting any website.
+- Auto-update is on by default. About every 12 hours, Clint Gecko checks for new versions of your extensions and installs them in the background, and an update that asks for new permissions waits for your approval. You can turn it off, or limit it to Wi-Fi, on the Extensions screen.
 
 **Unverified extensions.** You can also install an extension that Mozilla hasn't reviewed or signed. Clint Gecko warns you first and only installs it if you tap Install anyway. A copy of the extension file is kept inside the app and loaded again every time Clint Gecko starts. Unverified extensions never update on their own, so nobody is contacted to check for updates. Since nobody has checked what an unverified extension does, it carries more risk than one from Mozilla's Add-ons site. Only install one if you trust where it came from.
 
@@ -341,6 +342,14 @@ That said, this privacy statement is not an absolute guarantee of privacy or sec
 
 ---
 
+## Grabber
+
+Grabber lists the files on a web page so you can download several at once. When you open it from the browser menu, Clint Gecko reads the links on the page you're viewing. For a deeper scan, or when you type a page address, Clint Gecko loads that page and, for scan depths above 1, other pages on the same website, up to 50 pages, to find more files. These requests are sent from your device straight to the website, the same way the page itself would load, and they include your user agent and the cookies of the profile or Incognito session you opened Grabber from. Clint Gecko may also contact a website to check the size of a file and to show a preview of an image, video, audio, or subtitle file. Sites blocked by Website Blocker are skipped.
+
+The file types you choose, your custom extensions, and your view and filter choices are saved on your device. The results of a scan stay on your device and are not saved after you close Grabber. Files you download follow the rules in the Downloads section above. Clint Gecko does not send scan results or page addresses to any server of its own.
+
+---
+
 ## Video Player
 
 Clint Gecko's video player shows its own controls over videos on websites.
@@ -371,6 +380,7 @@ Other apps can ask Clint Gecko to open a link inside the app you're using, throu
 - **The page loads like a normal tab.** It uses your Default profile's cookies and site data. It isn't Incognito.
 - **Nothing is sent back to the other app.** Clint Gecko doesn't preload links an app says you might open, and it doesn't send the app any information about the pages you visit.
 - **The other app knows the link it opened**, since it's the one that sent it to Clint Gecko.
+- **Downloads, file uploads, and Desktop site work like in a normal tab.** Downloads go through Clint Gecko's download manager and are saved where you choose. Files you pick to upload go only to the website that asked for them. Your Desktop site choice is saved on your device for that site.
 
 ---
 

@@ -592,6 +592,7 @@ internal object DownloadNotificationHelper {
         if (appearance.notifProgress) {
             val style = Notification.ProgressStyle()
                 .setProgressIndeterminate(indeterminate)
+                .setProgressTrackerIcon(Icon.createWithResource(context, R.drawable.pui_ic_download))
             if (!indeterminate) {
                 style.addProgressSegment(Notification.ProgressStyle.Segment(100))
                     .setProgress(progress.coerceIn(0, 100))

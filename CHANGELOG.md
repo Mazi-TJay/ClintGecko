@@ -4,6 +4,91 @@ All notable changes to Clint Gecko are documented here.
 
 ---
 
+# v1.0.9
+
+Clint can now find every file on a web page for you. The new Grabber lets you scan a page, pick what you want, and download it all at once. Downloads are also faster and steadier, and your extensions can now update on their own.
+
+---
+
+## What's New
+
+### Grabber
+
+Ever been on a page full of pictures, PDFs, or videos and wished you could grab them all without long pressing each one? That's what the **Grabber** does. Open the browser menu and tap **Grabber** while you're on a page, or tap it in Downloads and type a page address.
+
+- **Scan depth** goes from 1 to 3. Depth 1 reads just the page. Deeper scans also follow links to other pages on the same website, up to 50 pages.
+- Choose what to look for with the file type chips: **Videos**, **Subtitles**, **Audio**, **Images**, **Documents**, **Compressed**, and **Programs** are on by default, and **Torrents**, **Other files**, **All files**, and **Custom** are one tap away. With **Custom**, you type your own file extensions, like `pdf, mp4, zip`.
+- Files are grouped by type, and you can collapse each group. You can turn grouping off, search by name or address, and sort by page order, name, or size.
+- Clint checks file sizes in the background, so you can set a **Minimum size** and see about how much you're about to download. Files with an unknown size always stay visible.
+- Files you already downloaded are marked, and **Hide downloaded files** keeps them out of your way.
+- Show the results as a list or a grid, in the same sizes as your Downloads library, and turn on **Show full file names** when names get cut off.
+- Tap a file to **Preview** it, select it, copy or share its link, or open it in a new tab. You can preview images (including SVG), videos, audio, and subtitles. In the image viewer, pinch to zoom and swipe to move between pictures.
+- **Select all**, **Deselect all**, and **Invert selection** are in the menu, and so are **Copy links** and **Share links** for the files you picked.
+- Tap **Download** to start, or use **Add paused** from **More download options** to add them to your list without starting. Your download settings still apply, including the mobile data prompt, the download location, and the speed limit. Files that are already downloading are skipped.
+- Grabber reads the page you're on first, so what you see is what it finds. It sends your user agent and cookies, so pages that need you to be signed in work too, and it skips sites your Website Blocker blocks. It uses the cookies of the profile or Incognito tab you opened it from.
+(Thanks to @Subbarao6338 for suggesting this [#22](https://github.com/jhaiian/ClintGecko/issues/22))
+
+---
+
+## Improvements
+
+- Downloads are faster. They start with more connections, add more only while the speed really goes up, and stop as soon as it doesn't. Clint also writes to the file in the background, so saving doesn't slow the download down.
+- Downloads are steadier. Clint now double checks a server that sends the whole file but can still send parts, so more downloads can be paused and resumed. Stalled connections wait a little longer before Clint reconnects, and downloads that can't be resumed retry at the interval you set instead of waiting longer each time.
+- Extensions can now **Auto-update**. Clint checks for new versions about every 12 hours and installs them in the background. An update that asks for new permissions waits for you to approve it. Turn on **Update on Wi-Fi only** to skip mobile data and metered networks. Both are on by default, and you'll find them on the Extensions page.
+- New download button on the Downloads screen. Copy a link, tap it, and Clint starts downloading from your clipboard. If there's no link in your clipboard, it tells you.
+(Thanks to @anonymous-shanks for suggesting this [#32](https://github.com/jhaiian/ClintGecko/issues/32))
+- The **Find on this page** suggestion now lives with the other options in Settings › Browser › Suggestions.
+
+---
+
+## Bug Fixes
+
+- Fixed the "extension added" message showing every time an extension updated. It now only shows when you install a new one.
+
+---
+
+# v1.0.8
+
+A quick follow-up to v1.0.7. Custom Tabs can do a lot more now, downloads recover from stalled connections, and GeckoView is steadier when tabs crash or your phone is low on memory.
+
+---
+
+## Improvements
+
+- Custom Tabs, the pages other apps open inside Clint, now handle downloads, file uploads, JavaScript dialogs, and fullscreen video. They also have a **Desktop site** option, and Clint remembers your choice for each site. Before, these were missing or did nothing.
+- Media Capture now has a **Play** action at the top of a detected video's menu. It replaces **Stream** and **Preview**, which did almost the same thing.
+- The Play with Lucky button is gone from the video player's overlay. You can still use it from Media Capture, the download dialog, your finished downloads, and the video link menu.
+- Flick down on the browser menu, the link and image long-press menus, and Recently closed to close them with a quick flick.
+- Settings now remembers where you were scrolled, both in the main list and inside each page.
+(Thanks to @kochurmatha-cpu for suggesting this [#141](https://github.com/jhaiian/ClintBrowser/issues/141))
+- New **Remember menu scroll position** in Settings › Look and feel. Turn it on to reopen the browser menu where you left off instead of at the top.
+- Adding a page to your homepage favorites now fills in the page's icon, so the preview in the dialog matches what you'll get.
+- Downloads now tell Android how much they've transferred, so Android is less likely to move them to a slower background job when you leave Clint.
+(Thanks to @DarkHorse313 for reporting this [#136](https://github.com/jhaiian/ClintBrowser/issues/136))
+(Thanks to @poookiekun for reporting this [#121](https://github.com/jhaiian/ClintGecko/issues/121))
+- Clint now pauses the tab you're looking at when you leave the app, and pauses tabs that open in the background. On Android 14 and newer, it also trims GeckoView's memory more firmly after Clint has been in the background for a minute.
+- Added **Buy Me a Coffee** to the Support Clint page.
+- New **Christmas** and **Doomsday** options for the **App Icon** in Settings › Look and feel, each with its own icon color. Your launcher may take a few seconds to show the new icon.
+
+---
+
+## Dependency Updates
+
+- Bumped GeckoView from `160.0.20261116130455` to `162.0.20261204170453`.
+
+---
+
+## Bug Fixes
+
+- Fixed pages never loading after the extension process crashed too many times. Gecko turns it off for good, and the content blockers waiting on it held every request. Clint now turns it back on when you're using the browser, trying at most every 30 seconds, and stops after four tries in a row.
+- Fixed a tab that keeps crashing reloading again and again. Clint now shows the crashed page instead.
+- Fixed downloads from servers that can resume but don't say so being treated as unable to resume. Clint now asks for the file in a way those servers answer, so they can be paused and resumed.
+- Fixed downloads that can't be resumed waiting up to an hour after the connection went quiet. They now reconnect after two minutes, the speed drops to zero while nothing arrives, and a stalled download shows a clear message if it still can't continue.
+(Thanks to @sankhababu21 for reporting this [#109](https://github.com/jhaiian/ClintGecko/issues/109))
+- Fixed Clint's extension bridge calls waiting on a closed connection. They now fail right away.
+
+---
+
 # v1.0.7
 
 This update took a lot longer than usual, and here's why: I rewrote the whole codebase to make it more organized and easier to read. Settings, downloads, tabs, themes, and more now each live in one place instead of being spread around, and I removed code that nothing used anymore. It shouldn't look any different, but it makes Clint much quicker and safer for me to fix and add things to from now on. There's plenty of new stuff on top of that, so read on!

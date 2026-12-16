@@ -102,7 +102,6 @@ import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.jhaiian.clint.lucky.luckyIcon
 
 private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
@@ -208,7 +207,6 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     }
     val canPip = controller.canPip && VideoButton.PIP.key !in hidden
     val canBackground = controller.canBackground && VideoButton.BACKGROUND.key !in hidden
-    val canLucky = controller.canPlayWithLucky
     val canMirror = VideoButton.MIRROR.key !in hidden
     val canRotate = VideoButton.ROTATE.key !in hidden
     var controlsVisible by remember { mutableStateOf(true) }
@@ -550,9 +548,6 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             touchStamp++
                             controller.toggleMirror()
                             showFeedback(if (video.mirrored) "Mirror on" else "Mirror off")
-                        }
-                        if (canLucky) {
-                            PlayerIcon(luckyIcon(), stringResource(R.string.lucky_play_with)) { controller.playWithLucky() }
                         }
                         if (canRotate) PlayerIcon(
                             Icons.Rounded.ScreenRotation,
