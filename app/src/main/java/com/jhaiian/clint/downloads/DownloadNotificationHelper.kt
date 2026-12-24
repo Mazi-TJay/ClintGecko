@@ -8,13 +8,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.drawable.Icon
-import androidx.core.content.ContextCompat
 import android.os.Build
 import android.os.SystemClock
 import androidx.annotation.ChecksSdkIntAtLeast
@@ -580,7 +574,7 @@ internal object DownloadNotificationHelper {
             createNotificationChannel(context)
         }
         val builder = Notification.Builder(context, ClintDownloadManager.LIVE_CHANNEL_ID)
-            .setSmallIcon(buildLiveProgressSmallIcon(context, progress, indeterminate))
+            .setSmallIcon(R.drawable.ic_notification_24)
             .setLargeIcon(Icon.createWithResource(context, R.drawable.ic_clint_logo))
             .setContentTitle(item.filename)
             .setContentText(contentText)
@@ -616,56 +610,6 @@ internal object DownloadNotificationHelper {
         }
 
         nm.notify(item.id, builder.build())
-    }
-
-    @Volatile
-    private var cachedRingProgress: Int = -1
-
-    @Volatile
-    private var cachedRingIcon: Icon? = null
-
-    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private fun buildLiveProgressSmallIcon(context: Context, progress: Int, indeterminate: Boolean): Icon {
-        if (indeterminate) return Icon.createWithResource(context, R.drawable.ic_notification_24)
-        val clamped = progress.coerceIn(0, 100)
-        val cached = cachedRingIcon
-        if (cached != null && cachedRingProgress == clamped) return cached
-
-        val size = 96
-        val stroke = 7.5f
-        val inset = 5f
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val bounds = RectF(inset, inset, size - inset, size - inset)
-
-        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = stroke
-            color = Color.argb(80, 255, 255, 255)
-        }
-        canvas.drawOval(bounds, trackPaint)
-
-        if (clamped > 0) {
-            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = stroke
-                strokeCap = Paint.Cap.ROUND
-                color = Color.WHITE
-            }
-            val sweep = (clamped / 100f) * 360f
-            canvas.drawArc(bounds, -90f, sweep, false, arcPaint)
-        }
-
-        ContextCompat.getDrawable(context, R.drawable.ic_notification_24)?.mutate()?.let { drawable ->
-            drawable.setTint(Color.WHITE)
-            drawable.setBounds(20, 20, 76, 76)
-            drawable.draw(canvas)
-        }
-
-        val icon = Icon.createWithBitmap(bitmap)
-        cachedRingProgress = clamped
-        cachedRingIcon = icon
-        return icon
     }
 
     private fun liveAction(context: Context, iconRes: Int, labelRes: Int, intent: PendingIntent): Notification.Action =
