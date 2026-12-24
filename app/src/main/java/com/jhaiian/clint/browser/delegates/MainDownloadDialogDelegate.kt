@@ -15,6 +15,7 @@ import com.jhaiian.clint.downloads.checkFat32FileSizeLimit
 import com.jhaiian.clint.downloads.checkStorageAvailable
 import com.jhaiian.clint.downloads.resolveSpeedLimitBytesPerSec
 import com.jhaiian.clint.downloads.ClintDownloadManager
+import com.jhaiian.clint.downloads.DownloadFilenameResolver
 import com.jhaiian.clint.downloads.DownloadsActivity
 import com.jhaiian.clint.mediacapture.VideoPreviewActivity
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
@@ -54,14 +55,15 @@ internal fun MainActivity.showDownloadDialog(
     referer: String,
     cookies: String,
     forceQuick: Boolean = false,
-    pageUrl: String = referer
+    pageUrl: String = referer,
+    contentLength: Long = -1L
 ) {
     if (handsOffToExternalDownloadManager(url, filename, userAgent, referer, cookies)) return
     MegaLink.parse(url)?.let { link ->
         showMegaDownload(link, userAgent)
         return
     }
-    mountLinkDownloadDialog(url, filename, userAgent, referer, cookies, forceQuick) { submission, dismiss, onRename ->
+    mountLinkDownloadDialog(url, filename, userAgent, referer, cookies, forceQuick, contentLength) { submission, dismiss, onRename ->
         initiateDownload(
             url, submission.filename, userAgent, referer, cookies,
             submission.retryEnabled, submission.unmeteredOnly, submission.splitParts, submission.multithreadingParts, submission.speedLimitBytesPerSec,
@@ -85,6 +87,7 @@ internal fun <T> T.mountLinkDownloadDialog(
     referer: String,
     cookies: String,
     forceQuick: Boolean,
+    contentLength: Long = -1L,
     onSubmit: (DownloadRequestSubmission, dismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) where T : ClintActivity, T : DownloadFolderPickerHost {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -93,9 +96,11 @@ internal fun <T> T.mountLinkDownloadDialog(
         url = url,
         onCopyLink = { copyDownloadRequestLink(url) },
         initialFilename = filename,
-        contentLengthBytes = -1L,
-        fetchUrl = url,
+        contentLengthBytes = contentLength,
+        fetchUrl = if (contentLength > 0L && !DownloadFilenameResolver.needsSniffing(filename)) null else url,
         fetchUserAgent = userAgent,
+        fetchReferer = referer,
+        fetchCookies = cookies,
         checkStorage = true,
         showOptions = true,
         initialLocationMode = prefs[DownloadSettingsKeys.DOWNLOAD_LOCATION_MODE],
@@ -184,6 +189,8 @@ internal fun <T> T.mountDownloadRequestDialog(
     fileSizeDisplayOverride: String? = null,
     fetchUrl: String? = null,
     fetchUserAgent: String = "",
+    fetchReferer: String = "",
+    fetchCookies: String = "",
     checkStorage: Boolean,
     showOptions: Boolean,
     showStorageInfo: Boolean = showOptions,
@@ -219,6 +226,8 @@ internal fun <T> T.mountDownloadRequestDialog(
                 fileSizeDisplayOverride = fileSizeDisplayOverride,
                 fetchUrl = fetchUrl,
                 fetchUserAgent = fetchUserAgent,
+                fetchReferer = fetchReferer,
+                fetchCookies = fetchCookies,
                 checkStorage = checkStorage,
                 showOptions = showOptions,
                 showStorageInfo = showStorageInfo,

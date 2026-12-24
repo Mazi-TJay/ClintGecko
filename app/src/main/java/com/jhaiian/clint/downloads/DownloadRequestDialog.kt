@@ -92,6 +92,8 @@ fun DownloadRequestDialog(
     fileSizeDisplayOverride: String? = null,
     fetchUrl: String? = null,
     fetchUserAgent: String = "",
+    fetchReferer: String = "",
+    fetchCookies: String = "",
     checkStorage: Boolean,
     showOptions: Boolean,
     showSchedule: Boolean = showOptions,
@@ -142,7 +144,7 @@ fun DownloadRequestDialog(
     LaunchedEffect(fetchUrl) {
         if (fetchUrl == null) return@LaunchedEffect
         val ua = fetchUserAgent.ifEmpty { "Mozilla/5.0" }
-        val probe = withContext(Dispatchers.IO) { probeDownload(fetchUrl, ua, initialFilename) }
+        val probe = withContext(Dispatchers.IO) { probeDownload(fetchUrl, ua, fetchReferer, fetchCookies, initialFilename) }
         val result = probe.size
         if (!nameEdited && probe.filename != initialFilename) {
             val refinedDot = probe.filename.lastIndexOf('.')
@@ -634,12 +636,18 @@ private fun DialogSectionLabel(text: String) {
 
 private class DownloadProbeResult(val size: Long, val filename: String)
 
-private fun probeDownload(url: String, userAgent: String, initialFilename: String): DownloadProbeResult {
+private fun probeDownload(url: String, userAgent: String, referer: String, cookies: String, initialFilename: String): DownloadProbeResult {
     var size = -1L
     var contentType: String? = null
     var contentDisposition: String? = null
     try {
-        val request = Request.Builder().url(url).head().header("User-Agent", userAgent).build()
+        val request = Request.Builder().url(url).head()
+            .header("User-Agent", userAgent)
+            .apply {
+                if (referer.isNotBlank()) header("Referer", referer)
+                if (cookies.isNotBlank()) header("Cookie", cookies)
+            }
+            .build()
         ClintDownloadManager.httpClient.newCall(request).execute().use { response ->
             if (response.isSuccessful) {
                 size = response.header("Content-Length")?.toLongOrNull() ?: -1L
@@ -659,6 +667,10 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
         val request = Request.Builder().url(url).get()
             .header("User-Agent", userAgent)
             .header("Range", "bytes=0-${DownloadFilenameResolver.SNIFF_BYTES - 1}")
+            .apply {
+                if (referer.isNotBlank()) header("Referer", referer)
+                if (cookies.isNotBlank()) header("Cookie", cookies)
+            }
             .build()
         ClintDownloadManager.httpClient.newCall(request).execute().use { response ->
             if (response.isSuccessful) {

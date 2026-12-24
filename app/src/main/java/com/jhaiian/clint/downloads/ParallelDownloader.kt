@@ -141,6 +141,7 @@ internal object ParallelDownloader {
         data object Ended : RangeResult
         data object Stopped : RangeResult
         data object NoRangeSupport : RangeResult
+        class FallbackSingle(val reason: String) : RangeResult
         data object Stalled : RangeResult
         class RateLimited(val retryAfterSeconds: Long?, val code: Int = 429) : RangeResult
         class Restart(val reason: String) : RangeResult
@@ -296,7 +297,12 @@ internal object ParallelDownloader {
                     }
                     else -> return when (response.code) {
                         401, 404, 410 -> RangeResult.Fatal(source.failure(response.code))
-                        403 -> if (streamingConnections() > 0) RangeResult.Failed("HTTP 403") else RangeResult.Fatal(source.failure(403))
+                        403 -> when {
+                            streamingConnections() > 0 -> RangeResult.Failed("HTTP 403")
+                            initialItem.bytesDownloaded == 0L && ranges.sumOf { it.done.get() } == 0L ->
+                                RangeResult.FallbackSingle("Server returned HTTP 403 on parallel range startup; switching to a single connection")
+                            else -> RangeResult.Fatal(source.failure(403))
+                        }
                         else -> RangeResult.Failed("HTTP ${response.code}")
                     }
                 }
@@ -399,6 +405,10 @@ internal object ParallelDownloader {
                 }
                 is RangeResult.NoRangeSupport -> {
                     DownloadLog.w(id, "RANGE") { "Server answered $MAX_WHOLE_FILE_ANSWERS range requests in a row with the whole file; switching to a single connection" }
+                    fallback.set(true)
+                }
+                is RangeResult.FallbackSingle -> {
+                    DownloadLog.w(id, "RANGE") { result.reason }
                     fallback.set(true)
                 }
                 is RangeResult.Restart -> restart.compareAndSet(null, result.reason)
@@ -591,7 +601,7 @@ internal object ParallelDownloader {
         }
         writeError?.let { DownloadLog.e(id, "FILE") { "Writing the file failed: ${it.message}; keeping the progress saved before the error" } }
 
-        if (autoConnections) DownloadAutoTuner.rememberConnections(context, host, ceiling.get())
+        if (autoConnections && !fallback.get()) DownloadAutoTuner.rememberConnections(context, host, ceiling.get())
         val finalRanges = snapshot()
         val total = if (writeError != null) lastSavedBytes else finalRanges.sumOf { it.done.get() }
         item = item.copy(

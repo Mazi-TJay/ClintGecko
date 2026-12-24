@@ -70,7 +70,7 @@ internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: St
             )
         }
     }
-    webView.downloadListener = ClintDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+    webView.downloadListener = ClintDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
         if (tabManager.activeTab?.webView !== webView) return@ClintDownloadListener
         val mimetype = mimeType ?: ""
         if (url.startsWith("blob:")) {
@@ -81,7 +81,7 @@ internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: St
         val finalName = DownloadFilenameResolver.resolve(url, contentDisposition, mimetype)
         val referer = webView.url ?: ""
         WebProfiles.cookieForAsync(webView, url) { cookies ->
-            val addNew = { showDownloadDialog(url, finalName, userAgent, referer, cookies) }
+            val addNew = { showDownloadDialog(url, finalName, userAgent, referer, cookies, contentLength = contentLength) }
             val target = refreshLinkTargetFor(url, referer)
             if (target == null) {
                 addNew()
