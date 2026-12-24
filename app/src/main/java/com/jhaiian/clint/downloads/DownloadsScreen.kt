@@ -64,6 +64,21 @@ import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.listscreen.ClintSearchField
 import com.jhaiian.clint.ui.listscreen.ListSortOrder
 import com.jhaiian.clint.ui.listscreen.SelectionOptionsMenu
+import com.jhaiian.clint.ui.glass.GlassButtonGroup
+import com.jhaiian.clint.ui.glass.GlassButtonSize
+import com.jhaiian.clint.ui.glass.GlassFabMenu
+import com.jhaiian.clint.ui.glass.GlassFabMenuItem
+import com.jhaiian.clint.ui.glass.GlassFabSize
+import com.jhaiian.clint.ui.glass.GlassHorizontalFloatingToolbar
+import com.jhaiian.clint.ui.glass.GlassScope
+import com.jhaiian.clint.ui.glass.GlassToolbarItem
+import com.jhaiian.clint.ui.glass.rememberLiquidGlassEnabled
+import com.jhaiian.clint.ui.glass.vortexGlassButtonGroupColors
+import com.jhaiian.clint.ui.glass.vortexGlassDangerToolbarColors
+import com.jhaiian.clint.ui.glass.vortexGlassFabMenuColors
+import com.jhaiian.clint.ui.glass.vortexGlassTintAlpha
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.ui.semantics.Role
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
@@ -93,6 +108,11 @@ fun DownloadsScreen(
     onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
     val colors = LocalClintColors.current
+    val glassEnabled = rememberLiquidGlassEnabled()
+    var fabMenuExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isInSelectionMode, state.isSearchMode) {
+        if (state.isInSelectionMode || state.isSearchMode) fabMenuExpanded = false
+    }
     val totalHistory by DownloadSpeedHistory.total.collectAsState()
     val perItemHistory by DownloadSpeedHistory.perItem.collectAsState()
 
@@ -149,108 +169,219 @@ fun DownloadsScreen(
     }
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Column(Modifier.background(colors.background).statusBarsPadding()) {
-                DownloadsToolbar(
-                    state = state,
-                    selectedItems = selectedItems,
-                    itemActions = itemActions,
-                    onBack = ::handleBack,
-                    onDownloadSettingsClick = onDownloadSettingsClick,
-                    onGrabberClick = onGrabberClick,
-                    onSelectAll = { state.selectAll(displayed.map { it.id }) },
-                    onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
-                    onMultiRedownload = { onMultiRedownload(selectedItems) },
-                    onMultiRemove = { onDeleteSelectedClick(selectedItems) },
-                    onMultiCopyLink = { onMultiCopyLink(selectedItems) },
-                    onMultiCopyFilename = { onMultiCopyFilename(selectedItems) },
-                    onMultiCopyPath = { onMultiCopyPath(selectedItems) },
-                    onResumeAll = resumeAll,
-                    onPauseAll = pauseAll
-                )
-                SectionSwitch(
-                    section = state.section,
-                    queueCount = unfinished.size,
-                    libraryCount = allItems.size - unfinished.size,
-                    activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
-                    onSelect = { state.section = it }
-                )
-            }
-
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (state.section == DownloadsSection.QUEUE) {
-                    DownloadsQueueContent(
-                        state = state,
-                        items = queueItems,
-                        allItems = allItems,
-                        tick = tick,
-                        gridState = queueGridState,
-                        maxContentWidth = maxContentWidth,
-                        showPulse = unfinished.isNotEmpty() && query.isBlank() && state.appearance.showLiveStats,
-                        totalHistory = totalHistory,
-                        perItemHistory = perItemHistory,
-                        onPause = onPause, onResume = onResume, onRetry = onRetry,
-                        onPauseAll = pauseAll,
-                        onResumeAll = resumeAll,
-                        onOpenLibrary = { state.section = DownloadsSection.LIBRARY },
-                        onItemClick = onItemClick,
-                        onItemLongClick = onItemLongClick,
-                        onShowSheet = { state.sheetItemId = it.id },
-                        onChangeSettings = { itemActions.onChangeSettings(it) },
-                        onRemove = { itemActions.onRemove(it) }
-                    )
-                } else {
-                    DownloadsLibraryContent(
-                        state = state,
-                        items = libraryItems,
-                        gridState = libraryGridState,
-                        maxContentWidth = maxContentWidth,
-                        onItemClick = onItemClick,
-                        onItemLongClick = onItemLongClick,
-                        onShowSheet = { state.sheetItemId = it.id },
-                        onShare = { itemActions.onShare(it) },
-                        onRemove = { itemActions.onRemove(it) }
-                    )
-                }
-
-                if (state.isInSelectionMode) {
-                    SelectionActionBar(
-                        enabled = selectedItems.isNotEmpty(),
-                        onRedownload = { onMultiRedownload(selectedItems) },
-                        onCopyLink = { onMultiCopyLink(selectedItems) },
-                        onCopyName = { onMultiCopyFilename(selectedItems) },
-                        onDelete = { onDeleteSelectedClick(selectedItems) },
-                        onMore = {
-                            val single = selectedItems.singleOrNull()
-                            if (single != null) state.sheetItemId = single.id else state.selectionSheetOpen = true
-                        },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 20.dp, end = 16.dp)
-                    ) {
-                        FloatingActionButton(
-                            onClick = onPasteClick,
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint
-                        ) {
-                            Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.download_clipboard_fab_desc))
-                        }
-                        ExtendedFloatingActionButton(
-                            onClick = onAddClick,
-                            expanded = fabExpanded,
-                            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                            text = { Text(stringResource(R.string.download_manual_fab_desc), fontWeight = FontWeight.Bold) },
-                            shape = RoundedCornerShape(20.dp),
-                            containerColor = colors.primary, contentColor = colors.onPrimary
+        val screenBody: @Composable () -> Unit = {
+            val content: @Composable (com.jhaiian.clint.ui.glass.GlassScope?) -> Unit = { glassScope ->
+                Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.background(colors.background).statusBarsPadding()) {
+                        DownloadsToolbar(
+                            state = state,
+                            selectedItems = selectedItems,
+                            itemActions = itemActions,
+                            onBack = ::handleBack,
+                            onDownloadSettingsClick = onDownloadSettingsClick,
+                            onGrabberClick = onGrabberClick,
+                            onSelectAll = { state.selectAll(displayed.map { it.id }) },
+                            onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
+                            onMultiRedownload = { onMultiRedownload(selectedItems) },
+                            onMultiRemove = { onDeleteSelectedClick(selectedItems) },
+                            onMultiCopyLink = { onMultiCopyLink(selectedItems) },
+                            onMultiCopyFilename = { onMultiCopyFilename(selectedItems) },
+                            onMultiCopyPath = { onMultiCopyPath(selectedItems) },
+                            onResumeAll = resumeAll,
+                            onPauseAll = pauseAll
                         )
+                        if (glassScope != null) {
+                            with(glassScope) {
+                                GlassSectionSwitch(
+                                    section = state.section,
+                                    queueCount = unfinished.size,
+                                    libraryCount = allItems.size - unfinished.size,
+                                    activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
+                                    onSelect = { state.section = it }
+                                )
+                            }
+                        } else {
+                            SectionSwitch(
+                                section = state.section,
+                                queueCount = unfinished.size,
+                                libraryCount = allItems.size - unfinished.size,
+                                activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
+                                onSelect = { state.section = it }
+                            )
+                        }
+                    }
+
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (state.section == DownloadsSection.QUEUE) {
+                            DownloadsQueueContent(
+                                state = state,
+                                items = queueItems,
+                                allItems = allItems,
+                                tick = tick,
+                                gridState = queueGridState,
+                                maxContentWidth = maxContentWidth,
+                                showPulse = unfinished.isNotEmpty() && query.isBlank() && state.appearance.showLiveStats,
+                                totalHistory = totalHistory,
+                                perItemHistory = perItemHistory,
+                                onPause = onPause, onResume = onResume, onRetry = onRetry,
+                                onPauseAll = pauseAll,
+                                onResumeAll = resumeAll,
+                                onOpenLibrary = { state.section = DownloadsSection.LIBRARY },
+                                onItemClick = onItemClick,
+                                onItemLongClick = onItemLongClick,
+                                onShowSheet = { state.sheetItemId = it.id },
+                                onChangeSettings = { itemActions.onChangeSettings(it) },
+                                onRemove = { itemActions.onRemove(it) }
+                            )
+                        } else {
+                            DownloadsLibraryContent(
+                                state = state,
+                                items = libraryItems,
+                                gridState = libraryGridState,
+                                maxContentWidth = maxContentWidth,
+                                onItemClick = onItemClick,
+                                onItemLongClick = onItemLongClick,
+                                onShowSheet = { state.sheetItemId = it.id },
+                                onShare = { itemActions.onShare(it) },
+                                onRemove = { itemActions.onRemove(it) }
+                            )
+                        }
+
+                        if (state.isInSelectionMode) {
+                            if (glassScope != null) {
+                                val hasSelection = selectedItems.isNotEmpty()
+                                with(glassScope) {
+                                    GlassHorizontalFloatingToolbar(
+                                        showFab = hasSelection,
+                                        onFabClick = { onDeleteSelectedClick(selectedItems) },
+                                        colors = vortexGlassDangerToolbarColors(colors),
+                                        tintAlpha = vortexGlassTintAlpha(colors),
+                                        recenter = true,
+                                        fabIcon = {
+                                            Icon(
+                                                Icons.Filled.Delete,
+                                                contentDescription = stringResource(R.string.action_delete),
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .navigationBarsPadding()
+                                            .padding(bottom = 16.dp)
+                                    ) {
+                                        GlassToolbarItem(
+                                            selected = false,
+                                            onClick = { if (hasSelection) onMultiRedownload(selectedItems) },
+                                            contentColor = colors.onSurface.copy(alpha = if (hasSelection) 1f else 0.4f)
+                                        ) {
+                                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.downloads_sheet_redownload))
+                                        }
+                                        GlassToolbarItem(
+                                            selected = false,
+                                            onClick = { if (hasSelection) onMultiCopyLink(selectedItems) },
+                                            contentColor = colors.onSurface.copy(alpha = if (hasSelection) 1f else 0.4f)
+                                        ) {
+                                            Icon(Icons.Filled.Link, contentDescription = stringResource(R.string.downloads_sheet_copy_link))
+                                        }
+                                        GlassToolbarItem(
+                                            selected = false,
+                                            onClick = { if (hasSelection) onMultiCopyFilename(selectedItems) },
+                                            contentColor = colors.onSurface.copy(alpha = if (hasSelection) 1f else 0.4f)
+                                        ) {
+                                            Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.downloads_sheet_copy_name))
+                                        }
+                                        GlassToolbarItem(
+                                            selected = false,
+                                            onClick = {
+                                                if (!hasSelection) return@GlassToolbarItem
+                                                val single = selectedItems.singleOrNull()
+                                                if (single != null) state.sheetItemId = single.id else state.selectionSheetOpen = true
+                                            },
+                                            contentColor = colors.onSurface.copy(alpha = if (hasSelection) 1f else 0.4f)
+                                        ) {
+                                            Icon(Icons.Filled.MoreHoriz, contentDescription = stringResource(R.string.downloads_selection_more))
+                                        }
+                                    }
+                                }
+                            } else {
+                                SelectionActionBar(
+                                    enabled = selectedItems.isNotEmpty(),
+                                    onRedownload = { onMultiRedownload(selectedItems) },
+                                    onCopyLink = { onMultiCopyLink(selectedItems) },
+                                    onCopyName = { onMultiCopyFilename(selectedItems) },
+                                    onDelete = { onDeleteSelectedClick(selectedItems) },
+                                    onMore = {
+                                        val single = selectedItems.singleOrNull()
+                                        if (single != null) state.sheetItemId = single.id else state.selectionSheetOpen = true
+                                    },
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
+                        } else if (glassScope != null) {
+                            with(glassScope) {
+                                GlassFabMenu(
+                                    expanded = fabMenuExpanded,
+                                    onExpandedChange = { fabMenuExpanded = it },
+                                    colors = vortexGlassFabMenuColors(colors),
+                                    fabSize = GlassFabSize.Baseline,
+                                    tintAlpha = vortexGlassTintAlpha(colors),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .navigationBarsPadding()
+                                        .padding(bottom = 16.dp, end = 16.dp)
+                                ) {
+                                    GlassFabMenuItem(
+                                        onClick = { fabMenuExpanded = false; onAddClick() },
+                                        text = { Text(stringResource(R.string.download_manual_fab_desc), fontWeight = FontWeight.SemiBold) },
+                                        icon = { Icon(Icons.Filled.Add, contentDescription = null) }
+                                    )
+                                    GlassFabMenuItem(
+                                        onClick = { fabMenuExpanded = false; onPasteClick() },
+                                        text = { Text(stringResource(R.string.download_clipboard_fab_desc), fontWeight = FontWeight.SemiBold) },
+                                        icon = { Icon(Icons.Filled.ContentPaste, contentDescription = null) }
+                                    )
+                                    GlassFabMenuItem(
+                                        onClick = { fabMenuExpanded = false; onGrabberClick() },
+                                        text = { Text(stringResource(R.string.grabber_title), fontWeight = FontWeight.SemiBold) },
+                                        icon = { Icon(Icons.Filled.Public, contentDescription = null) }
+                                    )
+                                }
+                            }
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 20.dp, end = 16.dp)
+                            ) {
+                                FloatingActionButton(
+                                    onClick = onPasteClick,
+                                    shape = RoundedCornerShape(20.dp),
+                                    containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint
+                                ) {
+                                    Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.download_clipboard_fab_desc))
+                                }
+                                ExtendedFloatingActionButton(
+                                    onClick = onAddClick,
+                                    expanded = fabExpanded,
+                                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                                    text = { Text(stringResource(R.string.download_manual_fab_desc), fontWeight = FontWeight.Bold) },
+                                    shape = RoundedCornerShape(20.dp),
+                                    containerColor = colors.primary, contentColor = colors.onPrimary
+                                )
+                            }
+                        }
                     }
                 }
             }
+            if (glassEnabled) {
+                GlassScope(Modifier.fillMaxSize()) {
+                    content(this)
+                }
+            } else {
+                content(null)
+            }
         }
+        screenBody()
     }
 
     state.sheetItemId?.let { id ->
@@ -453,6 +584,48 @@ private fun DownloadsToolbar(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun GlassScope.GlassSectionSwitch(
+    section: DownloadsSection,
+    queueCount: Int,
+    libraryCount: Int,
+    activeCount: Int,
+    onSelect: (DownloadsSection) -> Unit
+) {
+    val colors = LocalClintColors.current
+    val checked = listOf(section == DownloadsSection.QUEUE, section == DownloadsSection.LIBRARY)
+    GlassButtonGroup(
+        checked = checked,
+        onCheckedChange = { index, _ ->
+            onSelect(if (index == 0) DownloadsSection.QUEUE else DownloadsSection.LIBRARY)
+        },
+        size = GlassButtonSize.Small,
+        role = Role.RadioButton,
+        colors = vortexGlassButtonGroupColors(colors),
+        tintAlpha = vortexGlassTintAlpha(colors),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp)
+    ) { index ->
+        val isQueue = index == 0
+        val label = stringResource(if (isQueue) R.string.downloads_section_queue else R.string.downloads_section_library)
+        val count = if (isQueue) queueCount else libraryCount
+        val selected = checked[index]
+        if (isQueue && activeCount > 0) {
+            Box(
+                Modifier
+                    .size(7.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) colors.onPrimary else colors.primary)
+            )
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Spacer(Modifier.width(7.dp))
+        Text(count.toString(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

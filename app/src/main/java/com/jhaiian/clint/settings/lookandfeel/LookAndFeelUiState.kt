@@ -15,6 +15,7 @@ class LookAndFeelUiState {
     var theme by mutableStateOf("")
     var accent by mutableStateOf("")
     var intensity by mutableStateOf(SurfaceIntensity.SOFT_TINT)
+    var liquidGlass by mutableStateOf(false)
     var language by mutableStateOf("")
     var appIcon by mutableStateOf(AppIcon.CLASSIC)
 

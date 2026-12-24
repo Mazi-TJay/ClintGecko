@@ -3269,4 +3269,7 @@
     <string name="grabber_min_size_any">Any size</string>
     <string name="grabber_min_size_hint">Files with an unknown size always stay visible.</string>
     <string name="grabber_no_match_filters_hint">Turn on more file types, clear the search or adjust the filters.</string>
+    <string name="pref_liquid_glass_title">Liquid Glass</string>
+    <string name="pref_liquid_glass_summary">Refracting glass controls in Tab Switcher and Downloads</string>
+    <string name="pref_liquid_glass_unsupported_summary">Requires Android 14 or newer</string>
 </resources>

@@ -16,6 +16,7 @@ import com.jhaiian.clint.ui.listscreen.ConfirmDialogConfig
 import com.jhaiian.clint.ui.listscreen.ConfirmDialogHost
 import com.jhaiian.clint.util.LocaleHelper
 import com.jhaiian.clint.ui.theme.AppearancePrefs
+import com.jhaiian.clint.ui.glass.LiquidGlassPrefs
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.util.set
 import com.jhaiian.clint.browser.menu.MenuPrefs
@@ -36,6 +37,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         theme = prefs[AppearancePrefs.THEME]
         accent = prefs[AppearancePrefs.ACCENT]
         intensity = prefs[AppearancePrefs.INTENSITY]
+        liquidGlass = LiquidGlassPrefs.isEnabled(activity)
         appIcon = AppIcon.current(activity)
         language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
         scrollHideMode = prefs[ToolbarPrefs.SCROLL_HIDE_MODE]
@@ -204,6 +206,11 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         },
         onAccentSelected = { newAccent -> uiState.openDialog = null; activity.captureAndApplyAccentColor(newAccent) },
         onIntensitySelected = { newIntensity -> uiState.openDialog = null; activity.captureAndApplySurfaceIntensity(newIntensity) },
+        onLiquidGlassRowClicked = {
+            val newValue = !uiState.liquidGlass
+            LiquidGlassPrefs.setEnabled(activity, newValue)
+            uiState.liquidGlass = newValue
+        },
         onLanguageSelected = { newLanguage -> uiState.openDialog = null; activity.captureAndApplyLanguage(newLanguage) },
         onAppIconSelected = { icon ->
             uiState.openDialog = null

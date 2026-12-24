@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import com.jhaiian.clint.ui.theme.ClintColors
 import com.jhaiian.clint.ui.ClintSwitch
+import com.jhaiian.clint.ui.glass.LiquidGlassPrefs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,6 +50,7 @@ fun LookAndFeelScreen(
     onCustomThemesClicked: () -> Unit,
     onAccentSelected: (String) -> Unit,
     onIntensitySelected: (SurfaceIntensity) -> Unit,
+    onLiquidGlassRowClicked: () -> Unit,
     onLanguageSelected: (String) -> Unit,
     onAppIconSelected: (AppIcon) -> Unit,
     onAddressBarPositionSelected: (String) -> Unit,
@@ -153,6 +155,17 @@ fun LookAndFeelScreen(
                 onClick = { if (intensityEnabled) state.openDialog = LookAndFeelDialog.SURFACE_INTENSITY },
                 summary = if (intensityEnabled) stringResource(state.intensity.labelRes) else stringResource(R.string.pref_surface_intensity_disabled_summary),
                 enabled = intensityEnabled
+            )
+            RowDivider(colors.divider)
+            val liquidGlassSupported = LiquidGlassPrefs.isSupported()
+            SettingsRow(
+                LookAndFeelSettings.LIQUID_GLASS,
+                onClick = { if (liquidGlassSupported) onLiquidGlassRowClicked() },
+                summary = stringResource(
+                    if (liquidGlassSupported) R.string.pref_liquid_glass_summary else R.string.pref_liquid_glass_unsupported_summary
+                ),
+                enabled = liquidGlassSupported,
+                trailing = { ClintSwitch(checked = state.liquidGlass) }
             )
             RowDivider(colors.divider)
             SettingsRow(

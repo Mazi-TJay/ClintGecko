@@ -37,8 +37,24 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FolderOff
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import com.jhaiian.clint.ui.glass.GlassHorizontalFloatingToolbar
+import com.jhaiian.clint.ui.glass.GlassScope
+import com.jhaiian.clint.ui.glass.GlassToolbarItem
+import com.jhaiian.clint.ui.glass.rememberLiquidGlassEnabled
+import com.jhaiian.clint.ui.glass.vortexGlassDangerToolbarColors
+import com.jhaiian.clint.ui.glass.vortexGlassTintAlpha
+import com.jhaiian.clint.ui.glass.vortexGlassToolbarColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -111,6 +127,7 @@ private sealed class TabGroupEditorRequest {
 fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalClintColors.current
     val density = LocalDensity.current
+    val glassEnabled = rememberLiquidGlassEnabled()
     val tabManager = activity.tabManager
     val uiState = remember { TabMenuUiState() }
     val tabs = remember { mutableStateListOf<TabPreview>().apply { addAll(tabManager.previews()) } }
@@ -350,6 +367,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         )
     }
 
+    val body: @Composable (GlassScope?) -> Unit = { glassScope ->
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.surface).statusBarsPadding().navigationBarsPadding()) {
         val columns = ((maxWidth - GridEdgePadding * 2) / if (listView) ListCellMinWidth else CellMinWidth).toInt().coerceAtLeast(1)
         val initialIndex = remember {
@@ -625,9 +643,9 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 Column {
                     if (buttonsAtBottom) {
                         if (groupsEnabled) groupChips()
-                        newTabButtons()
+                        if (!glassEnabled) newTabButtons()
                     } else {
-                        newTabButtons()
+                        if (!glassEnabled) newTabButtons()
                         if (groupsEnabled) groupChips()
                     }
                 }
@@ -659,7 +677,12 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                         columns = GridCells.Fixed(columns),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(GridEdgePadding),
+                        contentPadding = PaddingValues(
+                            start = GridEdgePadding,
+                            top = GridEdgePadding,
+                            end = GridEdgePadding,
+                            bottom = if (glassEnabled) 96.dp else GridEdgePadding
+                        ),
                         verticalArrangement = if (tabsAtBottom) Arrangement.Bottom else Arrangement.Top
                     ) {
                         items(
@@ -937,29 +960,144 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                         }
                     }
                 }
+
+                if (glassScope != null && !searchActive) {
+                    with(glassScope) {
+                        if (uiState.selectionMode) {
+                            val selectedIds = uiState.selectedIds.toList()
+                            val hasSelection = selectedIds.isNotEmpty()
+                            val canUngroup = tabs.any { it.id in selectedIds && it.groupId != null }
+                            GlassHorizontalFloatingToolbar(
+                                showFab = hasSelection,
+                                onFabClick = {
+                                    closeTabs(selectedIds)
+                                    uiState.exitSelectionMode()
+                                },
+                                colors = vortexGlassDangerToolbarColors(colors),
+                                tintAlpha = vortexGlassTintAlpha(colors),
+                                recenter = true,
+                                fabIcon = {
+                                    Icon(
+                                        Icons.Filled.Delete,
+                                        contentDescription = stringResource(R.string.action_close),
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 14.dp)
+                            ) {
+                                if (groupsEnabled && hasSelection) {
+                                    GlassToolbarItem(
+                                        selected = false,
+                                        onClick = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) }
+                                    ) {
+                                        Icon(Icons.Filled.CreateNewFolder, contentDescription = stringResource(R.string.tab_group_new))
+                                    }
+                                    GlassToolbarItem(
+                                        selected = false,
+                                        onClick = { showMovePicker = true }
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = stringResource(R.string.tab_group_move_title))
+                                    }
+                                }
+                                if (groupsEnabled && canUngroup) {
+                                    GlassToolbarItem(
+                                        selected = false,
+                                        onClick = {
+                                            commitGroups { removeFromGroup(selectedIds) }
+                                            uiState.exitSelectionMode()
+                                        }
+                                    ) {
+                                        Icon(Icons.Filled.FolderOff, contentDescription = stringResource(R.string.tab_group_ungroup))
+                                    }
+                                }
+                                GlassToolbarItem(
+                                    selected = false,
+                                    onClick = { uiState.selectAll(tabs.map { it.id }) }
+                                ) {
+                                    Icon(Icons.Filled.SelectAll, contentDescription = stringResource(R.string.tab_menu_select_all))
+                                }
+                            }
+                        } else {
+                            GlassHorizontalFloatingToolbar(
+                                showFab = true,
+                                onFabClick = { activity.onNewTab(); onDismiss() },
+                                colors = vortexGlassToolbarColors(colors),
+                                tintAlpha = vortexGlassTintAlpha(colors),
+                                recenter = true,
+                                fabIcon = {
+                                    Icon(
+                                        Icons.Filled.Add,
+                                        contentDescription = stringResource(R.string.new_tab),
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 14.dp)
+                            ) {
+                                GlassToolbarItem(
+                                    selected = false,
+                                    onClick = { activity.onNewIncognitoTab(); onDismiss() }
+                                ) {
+                                    Icon(Icons.Filled.VisibilityOff, contentDescription = stringResource(R.string.new_incognito_tab))
+                                }
+                                if (groupsEnabled) {
+                                    GlassToolbarItem(
+                                        selected = false,
+                                        onClick = { editorRequest = TabGroupEditorRequest.CreateWithNewTab(false) }
+                                    ) {
+                                        Icon(Icons.Filled.CreateNewFolder, contentDescription = stringResource(R.string.tab_group_new))
+                                    }
+                                }
+                                GlassToolbarItem(
+                                    selected = false,
+                                    onClick = {
+                                        listView = !listView
+                                        prefs.edit().putBoolean(PREF_TAB_MENU_LIST_VIEW, listView).apply()
+                                    }
+                                ) {
+                                    Icon(
+                                        if (listView) Icons.Filled.GridView else Icons.Filled.ViewAgenda,
+                                        contentDescription = stringResource(R.string.tab_menu_list_view)
+                                    )
+                                }
+                                GlassToolbarItem(
+                                    selected = false,
+                                    onClick = { searchActive = true }
+                                ) {
+                                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_menu_search_hint))
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
-            AnimatedVisibility(
-                visible = uiState.selectionMode,
-                enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = 0.85f)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
-            ) {
-                val selectedIds = uiState.selectedIds.toList()
-                TabSelectionActionBar(
-                    hasSelection = selectedIds.isNotEmpty(),
-                    canUngroup = tabs.any { it.id in selectedIds && it.groupId != null },
-                    groupsEnabled = groupsEnabled,
-                    onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
-                    onMove = { showMovePicker = true },
-                    onUngroup = {
-                        commitGroups { removeFromGroup(selectedIds) }
-                        uiState.exitSelectionMode()
-                    },
-                    onClose = {
-                        closeTabs(selectedIds)
-                        uiState.exitSelectionMode()
-                    }
-                )
+            if (!glassEnabled) {
+                AnimatedVisibility(
+                    visible = uiState.selectionMode,
+                    enter = fadeIn(tween(180)) + expandVertically(spring(dampingRatio = 0.85f)),
+                    exit = fadeOut(tween(120)) + shrinkVertically(tween(150))
+                ) {
+                    val selectedIds = uiState.selectedIds.toList()
+                    TabSelectionActionBar(
+                        hasSelection = selectedIds.isNotEmpty(),
+                        canUngroup = tabs.any { it.id in selectedIds && it.groupId != null },
+                        groupsEnabled = groupsEnabled,
+                        onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
+                        onMove = { showMovePicker = true },
+                        onUngroup = {
+                            commitGroups { removeFromGroup(selectedIds) }
+                            uiState.exitSelectionMode()
+                        },
+                        onClose = {
+                            closeTabs(selectedIds)
+                            uiState.exitSelectionMode()
+                        }
+                    )
+                }
             }
 
             if (buttonsAtBottom) {
@@ -967,6 +1105,12 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 topBar()
             }
         }
+    }
+    }
+    if (glassEnabled) {
+        GlassScope(Modifier.fillMaxSize()) { body(this) }
+    } else {
+        body(null)
     }
 }
 
