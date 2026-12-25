@@ -3296,6 +3296,7 @@
     <string name="toolbar_floating_bottom_bar_summary">Detached Liquid Glass capsule with a customizable floating action circle</string>
     <string name="toolbar_floating_btn_tap_title">Floating button (tap)</string>
     <string name="toolbar_floating_btn_long_press_title">Floating button (long press)</string>
-    <string name="toolbar_customization_progress_ring">Circular ring (in URL pill)</string>
-    <string name="toolbar_customization_progress_pill_fill">URL pill fill</string>
+    <string name="toolbar_customization_progress_ring">Padlock spinner + rim sweep</string>
+    <string name="toolbar_customization_progress_pill_fill">Liquid fill inside URL pill</string>
+    <string name="toolbar_customization_progress_rim_trace">Inner rim progress trace</string>
 </resources>

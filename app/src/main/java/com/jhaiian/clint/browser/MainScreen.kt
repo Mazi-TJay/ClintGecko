@@ -110,6 +110,7 @@ import com.jhaiian.clint.browser.sheets.LinkLongPressSheet
 import com.jhaiian.clint.browser.siteinfo.SiteInfoSheet
 import com.jhaiian.clint.browser.suggestions.readSuggestionDisplay
 import com.jhaiian.clint.browser.toolbar.PROGRESS_CLASSIC
+import com.jhaiian.clint.browser.toolbar.PROGRESS_RING
 import com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE
 import com.jhaiian.clint.browser.toolbar.SquigglyProgress
 import com.jhaiian.clint.browser.toolbar.searchBarShape
@@ -852,6 +853,12 @@ private fun BottomToolbar(
                                 isBottomBar = true,
                                 floatingGlass = true
                             )
+                            if (state.isPageLoading && state.pageLoadProgress < 100 && layout.progressStyle == PROGRESS_RING) {
+                                TopRimSheenOverlay(
+                                    accentColor = colors.primary,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                            }
                             if (state.isPageLoading && (layout.progressStyle == PROGRESS_CLASSIC || layout.progressStyle == PROGRESS_SQUIGGLE)) {
                                 Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp)) {
                                     PageLoadProgress(state)

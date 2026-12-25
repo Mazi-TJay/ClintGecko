@@ -67,6 +67,7 @@ import com.jhaiian.clint.browser.home.HOMEPAGE_SHAPE_SQUARE
 import com.jhaiian.clint.browser.toolbar.BottomBarAction
 import com.jhaiian.clint.browser.toolbar.PROGRESS_CLASSIC
 import com.jhaiian.clint.browser.toolbar.PROGRESS_PILL_FILL
+import com.jhaiian.clint.browser.toolbar.PROGRESS_RIM_TRACE
 import com.jhaiian.clint.browser.toolbar.PROGRESS_RING
 import com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE
 import com.jhaiian.clint.settings.browser.HomepageChoiceDialog
@@ -175,6 +176,7 @@ fun ToolbarCustomizationScreen(
     val progressOptions = listOf(
         PROGRESS_RING to stringResource(R.string.toolbar_customization_progress_ring),
         PROGRESS_PILL_FILL to stringResource(R.string.toolbar_customization_progress_pill_fill),
+        PROGRESS_RIM_TRACE to stringResource(R.string.toolbar_customization_progress_rim_trace),
         PROGRESS_CLASSIC to stringResource(R.string.toolbar_customization_progress_classic),
         PROGRESS_SQUIGGLE to stringResource(R.string.toolbar_customization_progress_squiggle)
     )

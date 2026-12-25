@@ -8,14 +8,22 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,6 +39,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -41,10 +50,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -114,7 +128,10 @@ import com.jhaiian.clint.browser.menu.ExtensionsSearchBarButton
 import com.jhaiian.clint.browser.menu.MenuTriggerButton
 import com.jhaiian.clint.browser.menu.onMenuExtensionClick
 import com.jhaiian.clint.browser.menu.onMenuOpenExtensionSettings
+import com.jhaiian.clint.browser.home.HOMEPAGE_SHAPE_PILL
+import com.jhaiian.clint.browser.home.HOMEPAGE_SHAPE_ROUNDED
 import com.jhaiian.clint.browser.toolbar.PROGRESS_PILL_FILL
+import com.jhaiian.clint.browser.toolbar.PROGRESS_RIM_TRACE
 import com.jhaiian.clint.browser.toolbar.PROGRESS_RING
 import com.jhaiian.clint.browser.toolbar.ToolbarButton
 import com.jhaiian.clint.browser.toolbar.ToolbarSlotAction
@@ -283,6 +300,62 @@ private fun ToolbarSlotActionButton(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun TopRimSheenOverlay(
+    accentColor: Color,
+    cornerRadiusPx: Float? = null,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "topRimSheen")
+    val sweep by transition.animateFloat(
+        initialValue = -0.35f,
+        targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "topRimSweep"
+    )
+    Canvas(modifier = modifier) {
+        val inset = 1.dp.toPx()
+        val r = (cornerRadiusPx ?: (size.height / 2f)).coerceIn(0f, size.height / 2f)
+        val topPath = Path().apply {
+            if (r > 2f) {
+                moveTo(inset, r)
+                arcTo(Rect(inset, inset, 2f * r - inset, 2f * r - inset), 180f, 90f, false)
+                lineTo(size.width - r, inset)
+                arcTo(Rect(size.width - 2f * r + inset, inset, size.width - inset, 2f * r - inset), 270f, 90f, false)
+            } else {
+                moveTo(inset, inset)
+                lineTo(size.width - inset, inset)
+            }
+        }
+        val centerX = sweep * size.width
+        val halfSpan = size.width * 0.24f
+        val sheenBrush = Brush.horizontalGradient(
+            colors = listOf(
+                Color.Transparent,
+                accentColor.copy(alpha = 0.55f),
+                Color.White.copy(alpha = 0.88f),
+                accentColor.copy(alpha = 0.55f),
+                Color.Transparent
+            ),
+            startX = centerX - halfSpan,
+            endX = centerX + halfSpan
+        )
+        drawPath(
+            path = topPath,
+            brush = sheenBrush,
+            style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+        )
+        drawPath(
+            path = topPath,
+            brush = sheenBrush,
+            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+        )
     }
 }
 
@@ -489,139 +562,234 @@ internal fun AddressBarRow(
             val isLoading = activity.uiState.isPageLoading
             val loadProgress = activity.uiState.pageLoadProgress
             val progressStyle = activity.uiState.toolbarLayout.progressStyle
+            val activelyLoading = isLoading && loadProgress < 100
             val animatedLoadProgress by animateFloatAsState(
                 targetValue = (loadProgress / 100f).coerceIn(0f, 1f),
                 animationSpec = tween(180),
                 label = "urlPillProgress"
             )
-            val showPillFill = progressStyle == PROGRESS_PILL_FILL && isLoading && loadProgress < 100
-            val showRing = progressStyle == PROGRESS_RING && isLoading && loadProgress < 100
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .then(
-                        if (showPillFill) {
-                            Modifier.drawBehind {
-                                val w = size.width * animatedLoadProgress.coerceAtLeast(0.06f)
-                                drawRect(
-                                    brush = Brush.horizontalGradient(
-                                        listOf(
-                                            colors.primary.copy(alpha = 0.16f),
-                                            colors.primary.copy(alpha = 0.34f)
-                                        ),
-                                        startX = 0f,
-                                        endX = w
-                                    ),
-                                    size = Size(w, size.height)
-                                )
-                                drawLine(
-                                    color = colors.primary.copy(alpha = 0.65f),
-                                    start = Offset(w, 0f),
-                                    end = Offset(w, size.height),
-                                    strokeWidth = 1.5.dp.toPx()
-                                )
-                            }
-                        } else Modifier
-                    )
-                    .padding(start = 6.dp, end = 16.dp)
-                    .graphicsLayer {
-                        translationX = dragOffset
-                        translationY = (verticalDrag * openTabsSwipeDirection).coerceIn(0f, maxVerticalNudgePx) * openTabsSwipeDirection
+            val showPillFill = progressStyle == PROGRESS_PILL_FILL && activelyLoading
+            val showRimTrace = progressStyle == PROGRESS_RIM_TRACE && activelyLoading
+            val showRing = progressStyle == PROGRESS_RING && activelyLoading
+            val searchShapeKey = activity.uiState.toolbarLayout.searchShape
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (showPillFill) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val w = (size.width * animatedLoadProgress.coerceAtLeast(0.05f)).coerceAtMost(size.width)
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    colors.primary.copy(alpha = 0.12f),
+                                    colors.primary.copy(alpha = 0.24f),
+                                    colors.primary.copy(alpha = 0.36f)
+                                ),
+                                startX = 0f,
+                                endX = w
+                            ),
+                            size = Size(w, size.height)
+                        )
+                        drawRect(
+                            color = Color.White.copy(alpha = 0.22f),
+                            size = Size(w, 1.dp.toPx())
+                        )
+                        val haloLeft = w - 10.dp.toPx()
+                        val haloRight = w + 4.dp.toPx()
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    colors.primary.copy(alpha = 0.42f),
+                                    Color.White.copy(alpha = 0.45f),
+                                    Color.Transparent
+                                ),
+                                startX = haloLeft,
+                                endX = haloRight
+                            ),
+                            topLeft = Offset(haloLeft, 0f),
+                            size = Size(14.dp.toPx(), size.height)
+                        )
+                        drawLine(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    colors.primary.copy(alpha = 0.55f),
+                                    Color.White.copy(alpha = 0.85f),
+                                    colors.primary.copy(alpha = 0.55f)
+                                ),
+                                startY = 0f,
+                                endY = size.height
+                            ),
+                            start = Offset(w, 0f),
+                            end = Offset(w, size.height),
+                            strokeWidth = 1.5.dp.toPx()
+                        )
                     }
-            ) {
-                val hasSiteInfo = addressBarText.isNotEmpty()
-                Box(
-                    contentAlignment = Alignment.Center,
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (hasSiteInfo) {
-                                Modifier.clickable(
-                                    onClickLabel = stringResource(R.string.site_info_title),
-                                    onClick = onSiteInfoClick
-                                )
-                            } else Modifier
-                        )
-                ) {
-                    when {
-                        showRing -> CircularProgressIndicator(
-                            progress = { animatedLoadProgress.coerceAtLeast(0.08f) },
-                            color = colors.primary,
-                            trackColor = colors.primary.copy(alpha = 0.22f),
-                            strokeWidth = 2.2.dp,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        !hasSiteInfo -> Icon(
-                            painter = painterResource(R.drawable.pui_ic_search),
-                            contentDescription = null,
-                            tint = colors.iconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        isSecure -> Icon(
-                            painter = painterResource(R.drawable.pui_ic_lock),
-                            contentDescription = stringResource(R.string.site_info_title),
-                            tint = colors.iconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        else -> Icon(
-                            imageVector = Icons.Filled.LockOpen,
-                            contentDescription = stringResource(R.string.site_info_title),
-                            tint = colors.iconTint,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                AnimatedContent(
-                    targetState = addressBarText,
-                    transitionSpec = {
-                        if (swipeDirection < 0) {
-                            (slideInHorizontally(tween(220)) { it } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(220)) { -it } + fadeOut(tween(220)))
-                        } else if (swipeDirection > 0) {
-                            (slideInHorizontally(tween(220)) { -it } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(220)) { it } + fadeOut(tween(220)))
-                        } else {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                        .fillMaxSize()
+                        .padding(start = 6.dp, end = 16.dp)
+                        .graphicsLayer {
+                            translationX = dragOffset
+                            translationY = (verticalDrag * openTabsSwipeDirection).coerceIn(0f, maxVerticalNudgePx) * openTabsSwipeDirection
                         }
-                    },
-                    modifier = Modifier.padding(start = 4.dp).weight(1f)
-                ) { text ->
-                    Text(
-                        text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) stripUrlForDisplay(text) else text,
-                        color = if (text.isEmpty()) colors.secondaryText else colors.onSurface,
-                        fontSize = 16.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (showTranslateButton) {
+                ) {
+                    val hasSiteInfo = addressBarText.isNotEmpty()
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .padding(start = 4.dp)
                             .size(36.dp)
                             .clip(CircleShape)
-                            .clickable(
-                                onClickLabel = stringResource(R.string.translation_menu_translate),
-                                onClick = { activity.openTranslatePage() }
+                            .then(
+                                if (hasSiteInfo) {
+                                    Modifier.clickable(
+                                        onClickLabel = stringResource(R.string.site_info_title),
+                                        onClick = onSiteInfoClick
+                                    )
+                                } else Modifier
                             )
                     ) {
-                        if (translationState.isTranslating) {
-                            CircularProgressIndicator(
-                                color = colors.primary,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Translate,
-                                contentDescription = stringResource(R.string.translation_menu_translate),
-                                tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
-                                modifier = Modifier.size(20.dp)
-                            )
+                        AnimatedContent(
+                            targetState = showRing,
+                            transitionSpec = {
+                                (fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.75f)) togetherWith
+                                    (fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.75f))
+                            },
+                            label = "padlockMorph"
+                        ) { ringActive ->
+                            when {
+                                ringActive -> CircularProgressIndicator(
+                                    color = colors.primary,
+                                    trackColor = colors.primary.copy(alpha = 0.20f),
+                                    strokeWidth = 2.2.dp,
+                                    strokeCap = StrokeCap.Round,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                !hasSiteInfo -> Icon(
+                                    painter = painterResource(R.drawable.pui_ic_search),
+                                    contentDescription = null,
+                                    tint = colors.iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                isSecure -> Icon(
+                                    painter = painterResource(R.drawable.pui_ic_lock),
+                                    contentDescription = stringResource(R.string.site_info_title),
+                                    tint = colors.iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                else -> Icon(
+                                    imageVector = Icons.Filled.LockOpen,
+                                    contentDescription = stringResource(R.string.site_info_title),
+                                    tint = colors.iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
+                    AnimatedContent(
+                        targetState = addressBarText,
+                        transitionSpec = {
+                            if (swipeDirection < 0) {
+                                (slideInHorizontally(tween(220)) { it } + fadeIn(tween(220))) togetherWith
+                                    (slideOutHorizontally(tween(220)) { -it } + fadeOut(tween(220)))
+                            } else if (swipeDirection > 0) {
+                                (slideInHorizontally(tween(220)) { -it } + fadeIn(tween(220))) togetherWith
+                                    (slideOutHorizontally(tween(220)) { it } + fadeOut(tween(220)))
+                            } else {
+                                fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                            }
+                        },
+                        modifier = Modifier.padding(start = 4.dp).weight(1f)
+                    ) { text ->
+                        Text(
+                            text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) stripUrlForDisplay(text) else text,
+                            color = if (text.isEmpty()) colors.secondaryText else colors.onSurface,
+                            fontSize = 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (showTranslateButton) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .padding(start = 4.dp)
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    onClickLabel = stringResource(R.string.translation_menu_translate),
+                                    onClick = { activity.openTranslatePage() }
+                                )
+                        ) {
+                            if (translationState.isTranslating) {
+                                CircularProgressIndicator(
+                                    color = colors.primary,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Translate,
+                                    contentDescription = stringResource(R.string.translation_menu_translate),
+                                    tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                if (showRimTrace) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val inset = 1.25.dp.toPx()
+                        val r = when {
+                            floatingGlass || searchShapeKey == HOMEPAGE_SHAPE_PILL -> size.height / 2f
+                            searchShapeKey == HOMEPAGE_SHAPE_ROUNDED -> 12.dp.toPx().coerceAtMost(size.height / 2f)
+                            else -> 0f
+                        }
+                        val topPath = Path().apply {
+                            if (r > 2f) {
+                                moveTo(inset, r)
+                                arcTo(Rect(inset, inset, 2f * r - inset, 2f * r - inset), 180f, 90f, false)
+                                lineTo(size.width - r, inset)
+                                arcTo(Rect(size.width - 2f * r + inset, inset, size.width - inset, 2f * r - inset), 270f, 90f, false)
+                            } else {
+                                moveTo(inset, inset)
+                                lineTo(size.width - inset, inset)
+                            }
+                        }
+                        val measure = PathMeasure().apply { setPath(topPath, false) }
+                        val dstPath = Path()
+                        val stopDistance = measure.length * animatedLoadProgress.coerceAtLeast(0.06f)
+                        measure.getSegment(0f, stopDistance, dstPath, true)
+                        drawPath(
+                            path = dstPath,
+                            color = colors.primary.copy(alpha = 0.30f),
+                            style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                        drawPath(
+                            path = dstPath,
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    colors.primary.copy(alpha = 0.70f),
+                                    colors.primary,
+                                    Color.White.copy(alpha = 0.88f)
+                                )
+                            ),
+                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                }
+                if (!floatingGlass && showRing) {
+                    val cornerRadiusPx = when (searchShapeKey) {
+                        HOMEPAGE_SHAPE_PILL -> null
+                        HOMEPAGE_SHAPE_ROUNDED -> with(density) { 12.dp.toPx() }
+                        else -> 0f
+                    }
+                    TopRimSheenOverlay(
+                        accentColor = colors.primary,
+                        cornerRadiusPx = cornerRadiusPx,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         }
