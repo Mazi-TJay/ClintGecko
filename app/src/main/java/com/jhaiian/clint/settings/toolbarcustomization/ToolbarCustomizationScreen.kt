@@ -66,6 +66,8 @@ import com.jhaiian.clint.browser.home.HOMEPAGE_SHAPE_ROUNDED
 import com.jhaiian.clint.browser.home.HOMEPAGE_SHAPE_SQUARE
 import com.jhaiian.clint.browser.toolbar.BottomBarAction
 import com.jhaiian.clint.browser.toolbar.PROGRESS_CLASSIC
+import com.jhaiian.clint.browser.toolbar.PROGRESS_PILL_FILL
+import com.jhaiian.clint.browser.toolbar.PROGRESS_RING
 import com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE
 import com.jhaiian.clint.settings.browser.HomepageChoiceDialog
 import com.jhaiian.clint.browser.toolbar.ToolbarButton
@@ -95,7 +97,7 @@ class ToolbarCustomizationUiState(layout: ToolbarLayout) {
     var showLabels by mutableStateOf(false)
     var showInBottomPosition by mutableStateOf(false)
     var searchShape by mutableStateOf(HOMEPAGE_SHAPE_PILL)
-    var progressStyle by mutableStateOf(PROGRESS_CLASSIC)
+    var progressStyle by mutableStateOf(PROGRESS_RING)
     var homeSlotAction by mutableStateOf(ToolbarSlotAction.HOME)
     var downloadsSlotAction by mutableStateOf(ToolbarSlotAction.DOWNLOADS)
     var floatingBottomBar by mutableStateOf(true)
@@ -171,6 +173,8 @@ fun ToolbarCustomizationScreen(
         HOMEPAGE_SHAPE_SQUARE to stringResource(R.string.homepage_shape_square)
     )
     val progressOptions = listOf(
+        PROGRESS_RING to stringResource(R.string.toolbar_customization_progress_ring),
+        PROGRESS_PILL_FILL to stringResource(R.string.toolbar_customization_progress_pill_fill),
         PROGRESS_CLASSIC to stringResource(R.string.toolbar_customization_progress_classic),
         PROGRESS_SQUIGGLE to stringResource(R.string.toolbar_customization_progress_squiggle)
     )

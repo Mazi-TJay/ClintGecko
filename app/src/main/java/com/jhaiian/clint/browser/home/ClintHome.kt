@@ -157,7 +157,12 @@ internal suspend fun loadHomeTiles(context: Context, profileId: String?): List<H
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifier: Modifier = Modifier) {
+internal fun ClintHomeScreen(
+    activity: MainActivity,
+    state: MainUiState,
+    bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
+    modifier: Modifier = Modifier
+) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
     val isIncognito = state.isIncognito
@@ -598,6 +603,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                         }
                     }
                     Spacer(Modifier.height(if (centered) 16.dp else 32.dp))
+                    if (bottomInset > 0.dp) Spacer(Modifier.height(bottomInset))
                 }
             }
         }

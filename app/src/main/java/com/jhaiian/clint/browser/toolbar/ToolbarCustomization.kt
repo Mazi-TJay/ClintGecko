@@ -29,8 +29,11 @@ import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_SEARCH_SHAPE
 
 const val PREF_SEARCH_BAR_SHAPE = "search_bar_shape"
 const val PREF_PROGRESS_STYLE = "progress_bar_style"
+const val PROGRESS_RING = "ring"
+const val PROGRESS_PILL_FILL = "pill_fill"
 const val PROGRESS_CLASSIC = "classic"
 const val PROGRESS_SQUIGGLE = "squiggle"
+private val VALID_PROGRESS_STYLES = setOf(PROGRESS_RING, PROGRESS_PILL_FILL, PROGRESS_CLASSIC, PROGRESS_SQUIGGLE)
 
 private val SEARCH_SHAPES = setOf(HOMEPAGE_SHAPE_PILL, HOMEPAGE_SHAPE_ROUNDED, HOMEPAGE_SHAPE_SQUARE)
 
@@ -183,7 +186,7 @@ data class ToolbarLayout(
     val showLabels: Boolean = false,
     val showInBottomPosition: Boolean = false,
     val searchShape: String = HOMEPAGE_SHAPE_PILL,
-    val progressStyle: String = PROGRESS_CLASSIC,
+    val progressStyle: String = PROGRESS_RING,
     val homeSlotAction: ToolbarSlotAction = ToolbarSlotAction.HOME,
     val downloadsSlotAction: ToolbarSlotAction = ToolbarSlotAction.DOWNLOADS,
     val floatingBottomBar: Boolean = true,
@@ -264,7 +267,7 @@ object ToolbarCustomizationStore {
             prefs.getBoolean(PREF_LABELS, false),
             prefs.getBoolean(PREF_BOTTOM_POSITION, false),
             resolveSearchBarShape(prefs),
-            prefs.getString(PREF_PROGRESS_STYLE, null)?.takeIf { it == PROGRESS_SQUIGGLE } ?: PROGRESS_CLASSIC,
+            prefs.getString(PREF_PROGRESS_STYLE, null)?.takeIf { it in VALID_PROGRESS_STYLES } ?: PROGRESS_RING,
             homeSlotAction,
             downloadsSlotAction,
             floatingBottomBar,

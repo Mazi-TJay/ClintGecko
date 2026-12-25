@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,6 +41,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -109,6 +114,8 @@ import com.jhaiian.clint.browser.menu.ExtensionsSearchBarButton
 import com.jhaiian.clint.browser.menu.MenuTriggerButton
 import com.jhaiian.clint.browser.menu.onMenuExtensionClick
 import com.jhaiian.clint.browser.menu.onMenuOpenExtensionSettings
+import com.jhaiian.clint.browser.toolbar.PROGRESS_PILL_FILL
+import com.jhaiian.clint.browser.toolbar.PROGRESS_RING
 import com.jhaiian.clint.browser.toolbar.ToolbarButton
 import com.jhaiian.clint.browser.toolbar.ToolbarSlotAction
 import com.jhaiian.clint.browser.toolbar.iconRes
@@ -479,9 +486,43 @@ internal fun AddressBarRow(
                     onDismiss = { showEditMenu = false }
                 )
             }
+            val isLoading = activity.uiState.isPageLoading
+            val loadProgress = activity.uiState.pageLoadProgress
+            val progressStyle = activity.uiState.toolbarLayout.progressStyle
+            val animatedLoadProgress by animateFloatAsState(
+                targetValue = (loadProgress / 100f).coerceIn(0f, 1f),
+                animationSpec = tween(180),
+                label = "urlPillProgress"
+            )
+            val showPillFill = progressStyle == PROGRESS_PILL_FILL && isLoading && loadProgress < 100
+            val showRing = progressStyle == PROGRESS_RING && isLoading && loadProgress < 100
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
+                    .then(
+                        if (showPillFill) {
+                            Modifier.drawBehind {
+                                val w = size.width * animatedLoadProgress.coerceAtLeast(0.06f)
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(
+                                            colors.primary.copy(alpha = 0.16f),
+                                            colors.primary.copy(alpha = 0.34f)
+                                        ),
+                                        startX = 0f,
+                                        endX = w
+                                    ),
+                                    size = Size(w, size.height)
+                                )
+                                drawLine(
+                                    color = colors.primary.copy(alpha = 0.65f),
+                                    start = Offset(w, 0f),
+                                    end = Offset(w, size.height),
+                                    strokeWidth = 1.5.dp.toPx()
+                                )
+                            }
+                        } else Modifier
+                    )
                     .padding(start = 6.dp, end = 16.dp)
                     .graphicsLayer {
                         translationX = dragOffset
@@ -504,6 +545,13 @@ internal fun AddressBarRow(
                         )
                 ) {
                     when {
+                        showRing -> CircularProgressIndicator(
+                            progress = { animatedLoadProgress.coerceAtLeast(0.08f) },
+                            color = colors.primary,
+                            trackColor = colors.primary.copy(alpha = 0.22f),
+                            strokeWidth = 2.2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
                         !hasSiteInfo -> Icon(
                             painter = painterResource(R.drawable.pui_ic_search),
                             contentDescription = null,

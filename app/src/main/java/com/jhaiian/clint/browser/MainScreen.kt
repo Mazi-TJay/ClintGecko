@@ -109,6 +109,7 @@ import com.jhaiian.clint.browser.sheets.ImageLongPressSheet
 import com.jhaiian.clint.browser.sheets.LinkLongPressSheet
 import com.jhaiian.clint.browser.siteinfo.SiteInfoSheet
 import com.jhaiian.clint.browser.suggestions.readSuggestionDisplay
+import com.jhaiian.clint.browser.toolbar.PROGRESS_CLASSIC
 import com.jhaiian.clint.browser.toolbar.PROGRESS_SQUIGGLE
 import com.jhaiian.clint.browser.toolbar.SquigglyProgress
 import com.jhaiian.clint.browser.toolbar.searchBarShape
@@ -181,14 +182,17 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         )
 
         if (state.isHomePage && !state.isFullscreen) {
+            val floatingHomeBottom = state.toolbarLayout.floatingBottomBar && state.addressBarPosition == AddressBarPosition.BOTTOM
+            val bottomPadDp = with(density) { state.contentPaddingBottomPx.toDp() }
             ClintHomeScreen(
                 activity = activity,
                 state = state,
+                bottomInset = if (floatingHomeBottom) bottomPadDp else 0.dp,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(
                         top = with(density) { state.contentPaddingTopPx.toDp() },
-                        bottom = with(density) { state.contentPaddingBottomPx.toDp() }
+                        bottom = if (floatingHomeBottom) 0.dp else bottomPadDp
                     )
             )
         }
@@ -745,6 +749,8 @@ private fun TabGroupBarSlot(activity: MainActivity, state: MainUiState, onOpenTa
 
 @Composable
 private fun PageLoadProgress(state: MainUiState) {
+    val style = state.toolbarLayout.progressStyle
+    if (style != PROGRESS_CLASSIC && style != PROGRESS_SQUIGGLE) return
     val colors = LocalClintColors.current
     Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
         if (state.isPageLoading) {
@@ -753,7 +759,7 @@ private fun PageLoadProgress(state: MainUiState) {
                 animationSpec = tween(250),
                 label = "pageLoadProgress"
             )
-            if (state.toolbarLayout.progressStyle == PROGRESS_SQUIGGLE) {
+            if (style == PROGRESS_SQUIGGLE) {
                 SquigglyProgress(
                     progress = shownProgress,
                     color = colors.primary,
@@ -812,11 +818,6 @@ private fun BottomToolbar(
             if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
             if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
             if (floating) {
-                if (state.isPageLoading) {
-                    Box(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
-                        PageLoadProgress(state)
-                    }
-                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -829,27 +830,34 @@ private fun BottomToolbar(
                         shadowElevation = 10.dp,
                         modifier = Modifier.weight(1f)
                     ) {
-                        AddressBarRow(
-                            activity = activity,
-                            isIncognito = state.isIncognito,
-                            addressBarText = state.addressBarTextBottom,
-                            isSecure = state.addressBarSecureBottom,
-                            tabCountText = state.tabCountText,
-                            isMediaCaptureEnabled = state.isMediaCaptureEnabled,
-                            activeTabId = state.activeTabId,
-                            onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
-                            onTabCountClick = onTabCountClick,
-                            onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
-                            showHomeButton = state.showHomeButton,
-                            homeButtonOnRight = state.homeButtonOnRight,
-                            stripUrlScheme = state.stripUrlScheme,
-                            onHomeClick = { activity.navGoHome() },
-                            onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
-                            onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
-                            openTabsSwipeDirection = -1,
-                            isBottomBar = true,
-                            floatingGlass = true
-                        )
+                        Box {
+                            AddressBarRow(
+                                activity = activity,
+                                isIncognito = state.isIncognito,
+                                addressBarText = state.addressBarTextBottom,
+                                isSecure = state.addressBarSecureBottom,
+                                tabCountText = state.tabCountText,
+                                isMediaCaptureEnabled = state.isMediaCaptureEnabled,
+                                activeTabId = state.activeTabId,
+                                onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
+                                onTabCountClick = onTabCountClick,
+                                onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
+                                showHomeButton = state.showHomeButton,
+                                homeButtonOnRight = state.homeButtonOnRight,
+                                stripUrlScheme = state.stripUrlScheme,
+                                onHomeClick = { activity.navGoHome() },
+                                onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
+                                onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
+                                openTabsSwipeDirection = -1,
+                                isBottomBar = true,
+                                floatingGlass = true
+                            )
+                            if (state.isPageLoading && (layout.progressStyle == PROGRESS_CLASSIC || layout.progressStyle == PROGRESS_SQUIGGLE)) {
+                                Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp)) {
+                                    PageLoadProgress(state)
+                                }
+                            }
+                        }
                     }
                     if (layout.floatingActionTap != com.jhaiian.clint.browser.toolbar.ToolbarSlotAction.NONE) {
                         FloatingGlassActionCircle(
