@@ -70,6 +70,7 @@ import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_BG_COLOR
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_CARD_CORNER
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_CARD_OPACITY
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_CENTER_CONTENT
+import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_CLEAN_MODE
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_COLUMNS
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_CUSTOM_URL
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_DESIGN
@@ -92,6 +93,7 @@ import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_SHOW_FAVORITES
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_SHOW_GREETING
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_SHOW_QUICK_ACTIONS
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_SHOW_RECENT
+import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_SHOW_SEARCH
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_SHOW_VOICE
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_TILE_LABELS
 import com.jhaiian.clint.browser.home.PREF_HOMEPAGE_TILE_SCALE
@@ -550,16 +552,24 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
 
         SettingsGroup(HomepageRows.CONTENT) {
             HomepageSwitchRow(
+                HomepageRows.CLEAN_MODE,
+                layout.cleanMode, optionsEnabled
+            ) { flip(PREF_HOMEPAGE_CLEAN_MODE, layout.cleanMode) }
+            HomepageSwitchRow(
+                HomepageRows.SHOW_SEARCH_BAR,
+                layout.showSearchBar, optionsEnabled
+            ) { flip(PREF_HOMEPAGE_SHOW_SEARCH, layout.showSearchBar) }
+            HomepageSwitchRow(
                 HomepageRows.SHOW_QUICK_ACTIONS,
-                layout.showQuickActions, optionsEnabled
+                layout.showQuickActions, optionsEnabled && !layout.cleanMode
             ) { flip(PREF_HOMEPAGE_SHOW_QUICK_ACTIONS, layout.showQuickActions) }
             HomepageSwitchRow(
                 HomepageRows.SHOW_FAVORITES,
-                layout.showFavorites, optionsEnabled
+                layout.showFavorites, optionsEnabled && !layout.cleanMode
             ) { flip(PREF_HOMEPAGE_SHOW_FAVORITES, layout.showFavorites) }
             HomepageSwitchRow(
                 HomepageRows.SHOW_RECENT,
-                layout.showRecent, optionsEnabled
+                layout.showRecent, optionsEnabled && !layout.cleanMode
             ) { flip(PREF_HOMEPAGE_SHOW_RECENT, layout.showRecent) }
             HomepageSwitchRow(
                 HomepageRows.CENTER_CONTENT,

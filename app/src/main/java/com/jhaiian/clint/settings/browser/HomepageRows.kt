@@ -62,6 +62,8 @@ object HomepageRows {
     val IMAGE_BLUR = SettingSpec(R.string.homepage_image_blur_title, Icons.Filled.BlurOn)
     val PARALLAX = SettingSpec(R.string.homepage_image_parallax_title, Icons.Filled.Layers, R.string.homepage_image_parallax_summary)
 
+    val CLEAN_MODE = SettingSpec(R.string.homepage_clean_mode_title, Icons.Filled.Layers, R.string.homepage_clean_mode_summary)
+    val SHOW_SEARCH_BAR = SettingSpec(R.string.homepage_show_search_title, Icons.Filled.ViewAgenda, R.string.homepage_show_search_summary)
     val SHOW_QUICK_ACTIONS = SettingSpec(R.string.homepage_show_quick_actions_title, Icons.Filled.Apps, R.string.homepage_show_quick_actions_summary)
     val SHOW_FAVORITES = SettingSpec(R.string.homepage_show_favorites_title, Icons.Filled.Bookmark, R.string.homepage_show_favorites_summary)
     val SHOW_RECENT = SettingSpec(R.string.homepage_show_recent_title, Icons.Filled.History, R.string.homepage_show_recent_summary)
@@ -105,7 +107,7 @@ object HomepageRows {
     )
     val CONTENT = SettingsGroupSpec(
         R.string.homepage_section_content,
-        SHOW_QUICK_ACTIONS, SHOW_FAVORITES, SHOW_RECENT, CENTER_CONTENT, SECTION_ORDER, QUICK_ACTIONS, WIDGETS, RECENT_COUNT, COLUMNS
+        CLEAN_MODE, SHOW_SEARCH_BAR, SHOW_QUICK_ACTIONS, SHOW_FAVORITES, SHOW_RECENT, CENTER_CONTENT, SECTION_ORDER, QUICK_ACTIONS, WIDGETS, RECENT_COUNT, COLUMNS
     )
     val HEADER = SettingsGroupSpec(R.string.homepage_section_header, HERO_STYLE, TITLE_TEXT, GREETING)
     val SHORTCUTS = SettingsGroupSpec(R.string.homepage_section_shortcuts, VOICE, CARD_OPACITY, CARD_CORNER)

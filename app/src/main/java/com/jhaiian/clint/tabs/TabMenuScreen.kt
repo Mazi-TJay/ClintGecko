@@ -113,6 +113,7 @@ private val CellPadding = 5.dp
 private val CellMinWidth = 160.dp
 private val ListCellMinWidth = 340.dp
 private const val PREF_TAB_MENU_LIST_VIEW = "tab_menu_list_view"
+private const val PREF_TAB_MENU_VIEW_MODE = "tab_menu_view_mode"
 private const val PREF_TAB_MENU_BUTTONS_AT_BOTTOM = "tab_menu_buttons_at_bottom"
 private const val PREF_TAB_MENU_TABS_AT_BOTTOM = "tab_menu_tabs_at_bottom"
 private val GroupCorner = 18.dp
@@ -142,7 +143,15 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     var scrollToGroupId by remember { mutableStateOf<String?>(null) }
     var searchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var listView by remember { mutableStateOf(prefs.getBoolean(PREF_TAB_MENU_LIST_VIEW, false)) }
+    var viewMode by remember {
+        mutableStateOf(
+            TabViewMode.fromKey(
+                prefs.getString(PREF_TAB_MENU_VIEW_MODE, null),
+                prefs.getBoolean(PREF_TAB_MENU_LIST_VIEW, false)
+            )
+        )
+    }
+    val listView = viewMode == TabViewMode.LIST
     var buttonsAtBottom by remember { mutableStateOf(prefs.getBoolean(PREF_TAB_MENU_BUTTONS_AT_BOTTOM, false)) }
     var tabsAtBottom by remember { mutableStateOf(prefs.getBoolean(PREF_TAB_MENU_TABS_AT_BOTTOM, false)) }
     val hasDuplicates by remember { derivedStateOf { duplicateTabIds(tabs, activeTabId).isNotEmpty() } }
@@ -550,10 +559,13 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 onSearchQueryChange = { searchQuery = it },
                 onOpenSearch = { searchActive = true },
                 onCloseSearch = { closeSearch() },
-                listView = listView,
-                onToggleListView = {
-                    listView = !listView
-                    prefs.edit().putBoolean(PREF_TAB_MENU_LIST_VIEW, listView).apply()
+                viewMode = viewMode,
+                onSelectViewMode = { mode ->
+                    viewMode = mode
+                    prefs.edit()
+                        .putString(PREF_TAB_MENU_VIEW_MODE, mode.key)
+                        .putBoolean(PREF_TAB_MENU_LIST_VIEW, mode == TabViewMode.LIST)
+                        .apply()
                 },
                 onCloseDuplicates = if (hasDuplicates) ({
                     val ids = duplicateTabIds(tabs, activeTabId)
@@ -671,6 +683,20 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                         stringResource(R.string.tab_menu_search_no_results),
                         color = colors.secondaryText,
                         modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp)
+                    )
+                } else if (viewMode == TabViewMode.DECK && !uiState.selectionMode) {
+                    val deckTabs = remember(tabs.toList(), searchQuery) {
+                        val query = searchQuery.trim()
+                        if (query.isEmpty()) tabs.toList() else tabs.filter { it.matchesQuery(query) }
+                    }
+                    TabDeckView(
+                        tabs = deckTabs,
+                        activeTabId = activeTabId,
+                        glassEnabled = glassEnabled,
+                        onSelect = { id -> openTab(id) },
+                        onClose = { id -> closeTabs(listOf(id)) },
+                        onToggleMute = { id -> activity.toggleTabMute(id); syncFromManager() },
+                        modifier = Modifier.fillMaxSize()
                     )
                 } else {
                     LazyVerticalGrid(
@@ -1054,12 +1080,24 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                 GlassToolbarItem(
                                     selected = false,
                                     onClick = {
-                                        listView = !listView
-                                        prefs.edit().putBoolean(PREF_TAB_MENU_LIST_VIEW, listView).apply()
+                                        val next = when (viewMode) {
+                                            TabViewMode.GRID -> TabViewMode.LIST
+                                            TabViewMode.LIST -> TabViewMode.DECK
+                                            TabViewMode.DECK -> TabViewMode.GRID
+                                        }
+                                        viewMode = next
+                                        prefs.edit()
+                                            .putString(PREF_TAB_MENU_VIEW_MODE, next.key)
+                                            .putBoolean(PREF_TAB_MENU_LIST_VIEW, next == TabViewMode.LIST)
+                                            .apply()
                                     }
                                 ) {
                                     Icon(
-                                        if (listView) Icons.Filled.GridView else Icons.Filled.ViewAgenda,
+                                        when (viewMode) {
+                                            TabViewMode.GRID -> Icons.Filled.ViewAgenda
+                                            TabViewMode.LIST -> Icons.Filled.GridView
+                                            TabViewMode.DECK -> Icons.Filled.GridView
+                                        },
                                         contentDescription = stringResource(R.string.tab_menu_list_view)
                                     )
                                 }

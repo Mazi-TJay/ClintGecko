@@ -93,6 +93,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.jhaiian.clint.tabs.TabThumbnailCache
 import com.jhaiian.clint.ui.theme.LocalClintColors
+import com.jhaiian.clint.ui.glass.GlassScope
+import com.jhaiian.clint.ui.glass.rememberLiquidGlassEnabled
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -319,11 +321,15 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
     val gradientStart = layout.gradientStartColor(colors)
     val gradientEnd = layout.gradientEndColor(colors)
     val tileStyle = HomeTileStyle(layout.tileShape, layout.tileScale / 100f, layout.showTileLabels, layout.folderStyle == HOMEPAGE_FOLDER_PLAIN)
+    val glassEnabled = rememberLiquidGlassEnabled()
 
+    val renderHome: @Composable (GlassScope?) -> Unit = { glassScope ->
     CompositionLocalProvider(
         LocalHomeCardAlpha provides cardAlpha,
         LocalHomeCardCorner provides layout.cardCorner.dp,
-        LocalHomeTileStyle provides tileStyle
+        LocalHomeTileStyle provides tileStyle,
+        LocalHomeGlassScope provides glassScope,
+        LocalHomeGlassEnabled provides glassEnabled
     ) {
     BoxWithConstraints(
         modifier = modifier
@@ -333,10 +339,10 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             }
             .background(colors.background)
             .then(
-                when (design) {
-                    HOMEPAGE_DESIGN_GRADIENT -> Modifier.background(Brush.verticalGradient(listOf(topTint, Color.Transparent)))
-                    HOMEPAGE_DESIGN_SOLID -> Modifier.background(solidBackground)
-                    HOMEPAGE_DESIGN_CUSTOM_GRADIENT -> Modifier.drawBehind {
+                when {
+                    design == HOMEPAGE_DESIGN_GRADIENT -> Modifier.background(Brush.verticalGradient(listOf(topTint, Color.Transparent)))
+                    design == HOMEPAGE_DESIGN_SOLID -> Modifier.background(solidBackground)
+                    design == HOMEPAGE_DESIGN_CUSTOM_GRADIENT -> Modifier.drawBehind {
                         val radians = Math.toRadians(layout.gradientAngle.toDouble())
                         val dx = kotlin.math.sin(radians).toFloat()
                         val dy = kotlin.math.cos(radians).toFloat()
@@ -351,6 +357,27 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
                         )
                     }
                     else -> Modifier
+                }
+            )
+            .then(
+                if (glassEnabled && bgImage == null && !colors.isLight) {
+                    Modifier.drawBehind {
+                        val auraRadius = size.width * 0.68f
+                        val auraCenter = Offset(size.width / 2f, 150.dp.toPx())
+                        drawRect(
+                            Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color(0xFF38BDF8).copy(alpha = 0.14f),
+                                    0.42f to colors.primary.copy(alpha = 0.09f),
+                                    1.0f to Color.Transparent
+                                ),
+                                center = auraCenter,
+                                radius = auraRadius
+                            )
+                        )
+                    }
+                } else {
+                    Modifier
                 }
             )
             .pointerInput(Unit) {}
@@ -416,7 +443,7 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         val heroStyle = if (isIncognito) HOMEPAGE_HERO_FULL else layout.heroStyle
         val showHero = heroStyle != HOMEPAGE_HERO_NONE
         val heroTitle = layout.title.ifBlank { stringResource(R.string.app_name) }
-        val heroGreeting = if (layout.showGreeting) stringResource(greetingRes) else ""
+        val heroGreeting = if (layout.showGreeting && !layout.cleanMode) stringResource(greetingRes) else ""
         val searchCorner = when (layout.searchShape) {
             HOMEPAGE_SHAPE_ROUNDED -> 16.dp
             HOMEPAGE_SHAPE_SQUARE -> 6.dp
@@ -440,11 +467,11 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
         }
         val blocks = layout.sectionOrder.filter {
             when (it) {
-                HOMEPAGE_BLOCK_SEARCH -> true
-                HOMEPAGE_BLOCK_ACTIONS -> showQuickActions
-                HOMEPAGE_BLOCK_FAVORITES -> !isIncognito && showFavorites
-                HOMEPAGE_BLOCK_RECENT -> !isIncognito && showRecent
-                else -> !isIncognito && visibleWidgets.isNotEmpty()
+                HOMEPAGE_BLOCK_SEARCH -> layout.showSearchBar
+                HOMEPAGE_BLOCK_ACTIONS -> !layout.cleanMode && showQuickActions
+                HOMEPAGE_BLOCK_FAVORITES -> !layout.cleanMode && !isIncognito && showFavorites
+                HOMEPAGE_BLOCK_RECENT -> !layout.cleanMode && !isIncognito && showRecent
+                else -> !layout.cleanMode && !isIncognito && visibleWidgets.isNotEmpty()
             }
         }
         val renderBlock: @Composable (String) -> Unit = { key ->
@@ -575,6 +602,12 @@ internal fun ClintHomeScreen(activity: MainActivity, state: MainUiState, modifie
             }
         }
     }
+    }
+    }
+    if (glassEnabled) {
+        GlassScope(Modifier.fillMaxSize()) { renderHome(this) }
+    } else {
+        renderHome(null)
     }
 
     editRequest?.let { request ->

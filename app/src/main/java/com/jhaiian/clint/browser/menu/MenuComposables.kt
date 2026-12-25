@@ -409,6 +409,11 @@ private fun menuEntryFor(
             enabled = snapshot.canUseCookiesControl,
             onClick = actions.onCookiesControl
         )
+        CustomizableMenuItem.ELEMENT_ZAPPER -> MenuEntryUi(
+            item, item.icon(), label,
+            enabled = snapshot.isWebPage,
+            onClick = actions.onElementZapper
+        )
         CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> MenuEntryUi(
             item, item.icon(), label,
             checked = snapshot.page.isDataSaverExceptionForSite,
@@ -494,6 +499,13 @@ private fun SheetMenuLayout(
             MenuChips(toggles, compact)
             if (toggles.hasExtensions()) extensionsPanel()
         }
+        if (snapshot.isWebPage) {
+            MenuPageZoomRow(
+                zoomPercent = snapshot.pageZoomPercent,
+                onZoomChange = actions.onPageZoomChange,
+                cardStyle = true
+            )
+        }
         if (list.isNotEmpty()) {
             val listBackground = LocalClintColors.current.surfaceVariant
             Column(
@@ -552,6 +564,14 @@ private fun PopupMenuLayout(
                 if (entry.item == CustomizableMenuItem.EXTENSIONS) extensionsPanel()
             }
         }
+        if (snapshot.isWebPage) {
+            MenuDivider()
+            MenuPageZoomRow(
+                zoomPercent = snapshot.pageZoomPercent,
+                onZoomChange = actions.onPageZoomChange,
+                cardStyle = false
+            )
+        }
         if (list.isNotEmpty()) {
             MenuDivider()
             list.forEach { entry ->
@@ -572,6 +592,83 @@ private fun PopupMenuLayout(
                 modifier = Modifier.padding(start = 4.dp).size(42.dp).clip(CircleShape).background(colors.surfaceVariant)
             ) {
                 Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuPageZoomRow(
+    zoomPercent: Int,
+    onZoomChange: (Int) -> Unit,
+    cardStyle: Boolean
+) {
+    val colors = LocalClintColors.current
+    var currentZoom by remember(zoomPercent) { mutableIntStateOf(zoomPercent) }
+    val rowModifier = if (cardStyle) {
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.surfaceVariant.copy(alpha = colors.surfaceVariant.alpha * 0.5f))
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    }
+    Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.menu_page_zoom),
+            color = colors.onSurface,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(colors.surfaceVariant)
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        val next = (currentZoom - 10).coerceAtLeast(50)
+                        currentZoom = next
+                        onZoomChange(next)
+                    }
+            ) {
+                Text("−", color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                text = "${currentZoom}%",
+                color = colors.primary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable {
+                        currentZoom = 100
+                        onZoomChange(100)
+                    }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        val next = (currentZoom + 10).coerceAtMost(200)
+                        currentZoom = next
+                        onZoomChange(next)
+                    }
+            ) {
+                Text("+", color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

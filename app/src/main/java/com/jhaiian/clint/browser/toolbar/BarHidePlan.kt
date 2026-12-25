@@ -12,6 +12,7 @@ object ToolbarPrefs {
 
     fun scrollHideModeFor(mode: String, position: String): String = when {
         position == "split" -> if (mode in SPLIT_SCROLL_HIDE_MODES) mode else "off"
+        position == "bottom" && mode == "shrink_pill" -> "shrink_pill"
         mode == "search_bar" || (mode == "navigation_bar" && position == "bottom") -> "search_bar"
         else -> "off"
     }
@@ -28,7 +29,7 @@ internal enum class BarHidePlan(val hidesTop: Boolean, val hidesBottom: Boolean)
 
     companion object {
         fun of(prefs: SharedPreferences): BarHidePlan? = when (prefs[ToolbarPrefs.SCROLL_HIDE_MODE]) {
-            "search_bar" -> if (prefs[ToolbarPrefs.ADDRESS_BAR_POSITION] == "bottom") BOTTOM else TOP
+            "search_bar", "shrink_pill" -> if (prefs[ToolbarPrefs.ADDRESS_BAR_POSITION] == "bottom") BOTTOM else TOP
             "navigation_bar" -> BOTTOM
             "both" -> BOTH
             else -> null

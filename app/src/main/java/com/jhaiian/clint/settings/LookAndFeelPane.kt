@@ -28,7 +28,9 @@ import com.jhaiian.clint.tabs.TabBarPlacement
 import com.jhaiian.clint.tabs.TabGroupPrefs
 import com.jhaiian.clint.tabs.TabStripPrefs
 import com.jhaiian.clint.util.PREF_STRIP_URL_SCHEME
+import com.jhaiian.clint.browser.toolbar.ToolbarCustomizationStore
 import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
+import com.jhaiian.clint.browser.toolbar.ToolbarSlotAction
 
 @Composable
 fun LookAndFeelPane(activity: SettingsActivity) {
@@ -121,7 +123,16 @@ fun LookAndFeelPane(activity: SettingsActivity) {
 
     fun onShowHomeButtonRowClicked() {
         val newValue = !uiState.showHomeButton
-        prefs.edit().putBoolean("show_home_button", newValue).apply()
+        val editor = prefs.edit().putBoolean("show_home_button", newValue)
+        if (!newValue) {
+            editor.putString(ToolbarCustomizationStore.PREF_HOME_SLOT_ACTION, ToolbarSlotAction.NONE.id)
+        } else {
+            val currentSlot = prefs.getString(ToolbarCustomizationStore.PREF_HOME_SLOT_ACTION, null)
+            if (currentSlot.isNullOrEmpty() || currentSlot == ToolbarSlotAction.NONE.id) {
+                editor.putString(ToolbarCustomizationStore.PREF_HOME_SLOT_ACTION, ToolbarSlotAction.HOME.id)
+            }
+        }
+        editor.apply()
         uiState.showHomeButton = newValue
     }
 

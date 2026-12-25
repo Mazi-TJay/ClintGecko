@@ -45,6 +45,8 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
@@ -367,10 +369,16 @@ internal fun HomeTileVisual(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
+    val glassEnabled = LocalHomeGlassEnabled.current
     val shape = RoundedCornerShape(corner)
+    val rimBrush = Brush.verticalGradient(
+        if (colors.isLight) listOf(Color.White.copy(alpha = 0.8f), Color.White.copy(alpha = 0.2f))
+        else listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))
+    )
     val outline = when {
         highlighted -> Modifier.border(2.dp, colors.primary, shape)
         tile is HomeFolderTile -> Modifier.border(1.dp, colors.primary.copy(alpha = 0.25f), shape)
+        glassEnabled -> Modifier.border(1.dp, rimBrush, shape)
         else -> Modifier
     }
     Box(
@@ -461,15 +469,26 @@ private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
             modifier = Modifier
                 .size(iconSize)
                 .clip(shape)
-                .background(colors.cardBackground.copy(alpha = cardAlpha * 0.6f))
-                .border(1.dp, colors.primary.copy(alpha = 0.35f), shape),
+                .background(colors.cardBackground.copy(alpha = cardAlpha * if (LocalHomeGlassEnabled.current) 0.55f else 0.6f))
+                .border(
+                    1.dp,
+                    if (LocalHomeGlassEnabled.current) {
+                        Brush.verticalGradient(
+                            if (colors.isLight) listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.25f))
+                            else listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.08f))
+                        )
+                    } else {
+                        Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.35f), colors.primary.copy(alpha = 0.35f)))
+                    },
+                    shape
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Filled.Add,
+                painter = painterResource(R.drawable.pui_ic_add),
                 contentDescription = null,
                 tint = colors.primary,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(28.dp)
             )
         }
         if (style.showLabels) {

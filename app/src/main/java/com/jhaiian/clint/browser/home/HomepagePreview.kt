@@ -98,7 +98,7 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val recentShown = remember(recent, tileUrls, layout.recentCount) { recent.filter { it.url !in tileUrls }.take(layout.recentCount) }
     val engineName = engineDisplayName(searchEngineFor(prefs, false), customSearchEngineName(prefs, false))
     val hint = stringResource(R.string.search_bar_hint, engineName)
-    val greeting = if (layout.showGreeting) {
+    val greeting = if (layout.showGreeting && !layout.cleanMode) {
         stringResource(
             when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
                 in 5..11 -> R.string.home_greeting_morning
@@ -135,11 +135,11 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val visibleWidgets = layout.widgets.filter { it != HOMEPAGE_WIDGET_CONTINUE || continueSite != null }
     val blocks = layout.sectionOrder.filter {
         when (it) {
-            HOMEPAGE_BLOCK_SEARCH -> true
-            HOMEPAGE_BLOCK_ACTIONS -> layout.showQuickActions && actions.isNotEmpty()
-            HOMEPAGE_BLOCK_FAVORITES -> layout.showFavorites
-            HOMEPAGE_BLOCK_RECENT -> layout.showRecent && recentShown.isNotEmpty()
-            else -> visibleWidgets.isNotEmpty()
+            HOMEPAGE_BLOCK_SEARCH -> layout.showSearchBar
+            HOMEPAGE_BLOCK_ACTIONS -> !layout.cleanMode && layout.showQuickActions && actions.isNotEmpty()
+            HOMEPAGE_BLOCK_FAVORITES -> !layout.cleanMode && layout.showFavorites
+            HOMEPAGE_BLOCK_RECENT -> !layout.cleanMode && layout.showRecent && recentShown.isNotEmpty()
+            else -> !layout.cleanMode && visibleWidgets.isNotEmpty()
         }
     }
     val heroTitle = layout.title.ifBlank { stringResource(R.string.app_name) }

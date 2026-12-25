@@ -60,6 +60,9 @@ internal data class SuggestionItem(
 internal class MainUiState(private val desktopMode: DesktopMode) {
 
     var addressBarPosition by mutableStateOf(AddressBarPosition.TOP)
+    var scrollHideMode by mutableStateOf("off")
+    val tabZoomPercents = mutableStateMapOf<String, Int>()
+    var elementZapperActive by mutableStateOf(false)
 
     var addressBarTextTop by mutableStateOf("")
     var addressBarTextBottom by mutableStateOf("")
@@ -92,6 +95,7 @@ internal class MainUiState(private val desktopMode: DesktopMode) {
     var tabCountText by mutableStateOf("1")
     var isIncognito by mutableStateOf(false)
     var isMediaCaptureEnabled by mutableStateOf(true)
+    var mediaCaptureButtonMode by mutableStateOf(com.jhaiian.clint.mediacapture.MediaCaptureButtonMode.FLOATING_ON_DETECT)
     var showHomeButton by mutableStateOf(true)
     var homeButtonOnRight by mutableStateOf(false)
     var stripUrlScheme by mutableStateOf(true)

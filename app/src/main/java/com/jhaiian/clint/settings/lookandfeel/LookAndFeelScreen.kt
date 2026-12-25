@@ -308,6 +308,7 @@ fun LookAndFeelScreen(
 private fun nestedScrollSummaryRes(mode: String): Int = when (mode) {
     "off" -> R.string.nested_scroll_off
     "navigation_bar" -> R.string.nested_scroll_nav_bar
+    "shrink_pill" -> R.string.nested_scroll_shrink_pill
     "both" -> R.string.nested_scroll_both
     else -> R.string.nested_scroll_search_bar
 }

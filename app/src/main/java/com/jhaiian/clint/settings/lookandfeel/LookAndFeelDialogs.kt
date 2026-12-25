@@ -330,12 +330,13 @@ fun ScrollHideModeDialog(
     val scrollState = rememberScrollState()
 
     ClintDialog(title = stringResource(R.string.pref_nested_scroll_title), onDismiss = onDismiss, scrollState = scrollState) {
-        listOf("off", "search_bar", "navigation_bar", "both").forEach { kind ->
+        listOf("off", "search_bar", "navigation_bar", "shrink_pill", "both").forEach { kind ->
             if (scrollCardVisible(kind, addressBarPosition)) {
                 val (titleRes, descRes) = when (kind) {
                     "off" -> R.string.nested_scroll_off to R.string.nested_scroll_off_desc
                     "search_bar" -> R.string.nested_scroll_search_bar to R.string.nested_scroll_search_bar_desc
                     "navigation_bar" -> navBarSlotTitleRes(addressBarPosition) to navBarSlotDescRes(addressBarPosition)
+                    "shrink_pill" -> R.string.nested_scroll_shrink_pill to R.string.nested_scroll_shrink_pill_desc
                     else -> R.string.nested_scroll_both to R.string.nested_scroll_both_desc
                 }
                 val selected = when (kind) {

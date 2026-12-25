@@ -71,9 +71,14 @@ import com.jhaiian.clint.settings.browser.HomepageChoiceDialog
 import com.jhaiian.clint.browser.toolbar.ToolbarButton
 import com.jhaiian.clint.browser.toolbar.ToolbarCustomizationStore
 import com.jhaiian.clint.browser.toolbar.ToolbarLayout
+import com.jhaiian.clint.browser.toolbar.ToolbarSlotAction
 import com.jhaiian.clint.browser.toolbar.icon
 import com.jhaiian.clint.browser.toolbar.titleRes
+import com.jhaiian.clint.mediacapture.MediaCaptureButtonMode
+import com.jhaiian.clint.mediacapture.MediaCapturePrefs
 import com.jhaiian.clint.translation.PREF_TRANSLATION_SHOW_BUTTON
+import com.jhaiian.clint.util.get
+import com.jhaiian.clint.util.set
 import com.jhaiian.clint.ui.AdaptiveWidthContainer
 import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
@@ -91,6 +96,8 @@ class ToolbarCustomizationUiState(layout: ToolbarLayout) {
     var showInBottomPosition by mutableStateOf(false)
     var searchShape by mutableStateOf(HOMEPAGE_SHAPE_PILL)
     var progressStyle by mutableStateOf(PROGRESS_CLASSIC)
+    var homeSlotAction by mutableStateOf(ToolbarSlotAction.HOME)
+    var downloadsSlotAction by mutableStateOf(ToolbarSlotAction.DOWNLOADS)
 
     init {
         load(layout)
@@ -110,6 +117,8 @@ class ToolbarCustomizationUiState(layout: ToolbarLayout) {
         showInBottomPosition = layout.showInBottomPosition
         searchShape = layout.searchShape
         progressStyle = layout.progressStyle
+        homeSlotAction = layout.homeSlotAction
+        downloadsSlotAction = layout.downloadsSlotAction
     }
 
     fun toLayout() = ToolbarLayout(
@@ -121,7 +130,9 @@ class ToolbarCustomizationUiState(layout: ToolbarLayout) {
         showLabels,
         showInBottomPosition,
         searchShape,
-        progressStyle
+        progressStyle,
+        homeSlotAction,
+        downloadsSlotAction
     )
 
     fun toggleHidden(button: ToolbarButton) {
@@ -140,9 +151,11 @@ fun ToolbarCustomizationScreen(
     onRestartRequired: (revert: () -> Unit) -> Unit
 ) {
     val colors = LocalClintColors.current
-    var showHome by remember { mutableStateOf(prefs.getBoolean("show_home_button", true)) }
     var showTranslate by remember { mutableStateOf(prefs.getBoolean(PREF_TRANSLATION_SHOW_BUTTON, true)) }
+    var mediaCaptureMode by remember { mutableStateOf(prefs[MediaCapturePrefs.BUTTON_MODE]) }
     var dialog by remember { mutableStateOf<String?>(null) }
+    val slotOptions = ToolbarSlotAction.entries.map { it.id to stringResource(it.titleRes()) }
+    val mediaCaptureOptions = MediaCaptureButtonMode.entries.map { it.key to stringResource(it.labelRes) }
     val shapeOptions = listOf(
         HOMEPAGE_SHAPE_PILL to stringResource(R.string.homepage_shape_pill),
         HOMEPAGE_SHAPE_ROUNDED to stringResource(R.string.homepage_shape_rounded),
@@ -191,6 +204,40 @@ fun ToolbarCustomizationScreen(
                         state.progressStyle = picked
                         dialog = null
                         onChanged()
+                    },
+                    onDismiss = { dialog = null }
+                )
+                "homeSlot" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.toolbar_home_slot_title), options = slotOptions, current = state.homeSlotAction.id,
+                    onConfirm = { picked ->
+                        state.homeSlotAction = ToolbarSlotAction.fromId(picked) ?: ToolbarSlotAction.HOME
+                        dialog = null
+                        onChanged()
+                    },
+                    onDismiss = { dialog = null }
+                )
+                "downloadsSlot" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.toolbar_downloads_slot_title), options = slotOptions, current = state.downloadsSlotAction.id,
+                    onConfirm = { picked ->
+                        val next = ToolbarSlotAction.fromId(picked) ?: ToolbarSlotAction.DOWNLOADS
+                        state.downloadsSlotAction = next
+                        if (next == ToolbarSlotAction.NONE) {
+                            if (ToolbarButton.DOWNLOADS !in state.hidden) state.hidden.add(ToolbarButton.DOWNLOADS)
+                        } else {
+                            state.hidden.remove(ToolbarButton.DOWNLOADS)
+                        }
+                        dialog = null
+                        onChanged()
+                    },
+                    onDismiss = { dialog = null }
+                )
+                "mediaCaptureMode" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.media_capture_btn_title), options = mediaCaptureOptions, current = mediaCaptureMode.key,
+                    onConfirm = { picked ->
+                        val mode = MediaCaptureButtonMode.entries.find { it.key == picked } ?: MediaCaptureButtonMode.FLOATING_ON_DETECT
+                        mediaCaptureMode = mode
+                        prefs[MediaCapturePrefs.BUTTON_MODE] = mode
+                        dialog = null
                     },
                     onDismiss = { dialog = null }
                 )
@@ -244,14 +291,18 @@ fun ToolbarCustomizationScreen(
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.cardBackground).padding(12.dp)
                         ) {
-                            ToggleRow(
-                                title = stringResource(R.string.pref_show_home_button_title),
-                                summary = stringResource(R.string.pref_show_home_button_summary),
-                                checked = showHome
-                            ) {
-                                showHome = !showHome
-                                prefs.edit().putBoolean("show_home_button", showHome).apply()
-                            }
+                            ChoiceRow(
+                                title = stringResource(R.string.toolbar_home_slot_title),
+                                value = slotOptions.first { it.first == state.homeSlotAction.id }.second
+                            ) { dialog = "homeSlot" }
+                            ChoiceRow(
+                                title = stringResource(R.string.toolbar_downloads_slot_title),
+                                value = slotOptions.first { it.first == state.downloadsSlotAction.id }.second
+                            ) { dialog = "downloadsSlot" }
+                            ChoiceRow(
+                                title = stringResource(R.string.media_capture_btn_title),
+                                value = mediaCaptureOptions.first { it.first == mediaCaptureMode.key }.second
+                            ) { dialog = "mediaCaptureMode" }
                             ToggleRow(
                                 title = stringResource(R.string.translation_button_title),
                                 summary = stringResource(R.string.translation_button_summary),
@@ -280,6 +331,9 @@ fun ToolbarCustomizationScreen(
                                             .clip(RoundedCornerShape(12.dp))
                                             .toggleable(value = on, role = Role.Switch, onValueChange = {
                                                 state.toggleHidden(button)
+                                                if (button == ToolbarButton.DOWNLOADS && button !in state.hidden && state.downloadsSlotAction == ToolbarSlotAction.NONE) {
+                                                    state.downloadsSlotAction = ToolbarSlotAction.DOWNLOADS
+                                                }
                                                 onChanged()
                                             })
                                             .padding(8.dp)

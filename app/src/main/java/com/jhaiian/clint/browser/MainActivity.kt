@@ -234,14 +234,17 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
             "do_not_track" -> applyDoNotTrackSettings()
             ClintAutofill.PREF_AUTOFILL_ENABLED -> applyAutofillSettings()
             "custom_user_agent" -> applyUserAgent()
-            MediaCapturePrefs.ENABLED.key -> updateMediaCaptureEnabledState()
+            MediaCapturePrefs.ENABLED.key, MediaCapturePrefs.BUTTON_MODE.key -> updateMediaCaptureEnabledState()
             "show_home_button", "home_button_right" -> updateHomeButtonState()
             PREF_STRIP_URL_SCHEME -> updateStripUrlSchemeState()
             TabGroupPrefs.PREF_SHOW_GROUP_BAR, TabStripPrefs.PREF_SHOW_TAB_STRIP -> updateTabCount()
             TabGroupPrefs.PREF_TAB_GROUPS_ENABLED -> applyTabGroupsSetting()
             TabBarPlacement.PREF_TAB_STRIP_POSITION, TabBarPlacement.PREF_TAB_GROUP_BAR_POSITION -> updateTabBarPositions()
             in DataSaverMode.PAGE_KEYS -> applyDataSaverSettings()
-            ToolbarPrefs.SCROLL_HIDE_MODE.key, ToolbarPrefs.ADDRESS_BAR_POSITION.key -> showBars(animated = false)
+            ToolbarPrefs.SCROLL_HIDE_MODE.key, ToolbarPrefs.ADDRESS_BAR_POSITION.key -> {
+                uiState.scrollHideMode = prefs[ToolbarPrefs.SCROLL_HIDE_MODE]
+                showBars(animated = false)
+            }
         }
         if (ToolbarCustomizationStore.isLayoutKey(key)) updateToolbarLayout()
         onTranslationPrefChanged(key)
@@ -281,6 +284,7 @@ open class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActi
         updateHomeButtonState()
         updateStripUrlSchemeState()
         uiState.toolbarLayout = ToolbarCustomizationStore.read(prefs)
+        uiState.scrollHideMode = prefs[ToolbarPrefs.SCROLL_HIDE_MODE]
         updateTabBarPositions()
         setupTranslations()
         tabManager.framelessShortcutIds = ShortcutStore.framelessIds(this)

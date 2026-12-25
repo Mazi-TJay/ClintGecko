@@ -11,8 +11,16 @@ enum class MediaCaptureSizeUnit(val key: String, @StringRes val labelRes: Int) {
     MB("mb", R.string.media_capture_unit_mb)
 }
 
+enum class MediaCaptureButtonMode(val key: String, @StringRes val labelRes: Int) {
+    FLOATING_ON_DETECT("floating_on_detect", R.string.media_capture_btn_floating_on_detect),
+    FLOATING_ALWAYS("floating_always", R.string.media_capture_btn_floating_always),
+    TOOLBAR("toolbar", R.string.media_capture_btn_toolbar),
+    HIDDEN("hidden", R.string.media_capture_btn_hidden)
+}
+
 object MediaCapturePrefs {
     val ENABLED = BoolPref("media_capture_enabled", true)
+    val BUTTON_MODE = EnumPref("media_capture_button_mode", MediaCaptureButtonMode.FLOATING_ON_DETECT, MediaCaptureButtonMode.entries, MediaCaptureButtonMode::key)
     val CONVERT_TS_TO_MP4 = BoolPref("media_capture_convert_ts_to_mp4", true)
     val MIN_SIZE_ENABLED = BoolPref("media_capture_min_size_enabled", false)
     val MIN_SIZE_AMOUNT = IntPref("media_capture_min_size_amount", 500)

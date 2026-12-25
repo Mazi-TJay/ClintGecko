@@ -448,6 +448,7 @@ internal fun MainActivity.updateIncognitoState(isIncognito: Boolean) {
 
 internal fun MainActivity.updateMediaCaptureEnabledState() {
     uiState.isMediaCaptureEnabled = prefs[MediaCapturePrefs.ENABLED]
+    uiState.mediaCaptureButtonMode = prefs[MediaCapturePrefs.BUTTON_MODE]
 }
 
 internal fun MainActivity.updateToolbarLayout() {

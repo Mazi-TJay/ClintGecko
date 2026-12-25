@@ -76,6 +76,52 @@ fun ToolbarButton.titleRes(): Int = when (this) {
     ToolbarButton.MENU -> R.string.menu
 }
 
+enum class ToolbarSlotAction(val id: String) {
+    NONE("none"),
+    HOME("home"),
+    DOWNLOADS("downloads"),
+    BOOKMARKS("bookmarks"),
+    HISTORY("history"),
+    NEW_TAB("new_tab"),
+    RELOAD("reload"),
+    SHARE("share"),
+    BACK("back"),
+    FORWARD("forward"),
+    INCOGNITO("incognito");
+
+    companion object {
+        fun fromId(id: String): ToolbarSlotAction? = entries.find { it.id == id }
+    }
+}
+
+fun ToolbarSlotAction.iconRes(): Int? = when (this) {
+    ToolbarSlotAction.NONE -> null
+    ToolbarSlotAction.HOME -> R.drawable.pui_ic_home
+    ToolbarSlotAction.DOWNLOADS -> R.drawable.pui_ic_download
+    ToolbarSlotAction.BOOKMARKS -> R.drawable.pui_ic_bookmark
+    ToolbarSlotAction.HISTORY -> R.drawable.pui_ic_history
+    ToolbarSlotAction.NEW_TAB -> R.drawable.pui_ic_add
+    ToolbarSlotAction.RELOAD -> R.drawable.pui_ic_reload
+    ToolbarSlotAction.SHARE -> R.drawable.pui_ic_share
+    ToolbarSlotAction.BACK -> R.drawable.pui_ic_back
+    ToolbarSlotAction.FORWARD -> R.drawable.pui_ic_forward
+    ToolbarSlotAction.INCOGNITO -> R.drawable.pui_ic_incognito
+}
+
+fun ToolbarSlotAction.titleRes(): Int = when (this) {
+    ToolbarSlotAction.NONE -> R.string.toolbar_slot_none
+    ToolbarSlotAction.HOME -> R.string.home
+    ToolbarSlotAction.DOWNLOADS -> R.string.menu_downloads
+    ToolbarSlotAction.BOOKMARKS -> R.string.menu_bookmarks
+    ToolbarSlotAction.HISTORY -> R.string.menu_history
+    ToolbarSlotAction.NEW_TAB -> R.string.new_tab
+    ToolbarSlotAction.RELOAD -> R.string.refresh
+    ToolbarSlotAction.SHARE -> R.string.share_url
+    ToolbarSlotAction.BACK -> R.string.back
+    ToolbarSlotAction.FORWARD -> R.string.forward
+    ToolbarSlotAction.INCOGNITO -> R.string.incognito
+}
+
 enum class BottomBarAction(val id: String) {
     BACK("back"),
     FORWARD("forward"),
@@ -137,7 +183,9 @@ data class ToolbarLayout(
     val showLabels: Boolean = false,
     val showInBottomPosition: Boolean = false,
     val searchShape: String = HOMEPAGE_SHAPE_PILL,
-    val progressStyle: String = PROGRESS_CLASSIC
+    val progressStyle: String = PROGRESS_CLASSIC,
+    val homeSlotAction: ToolbarSlotAction = ToolbarSlotAction.HOME,
+    val downloadsSlotAction: ToolbarSlotAction = ToolbarSlotAction.DOWNLOADS
 ) {
     val visibleButtons: List<ToolbarButton>
         get() = order.filter { !it.canHide || it !in hidden }
@@ -155,13 +203,16 @@ object ToolbarCustomizationStore {
     private const val PREF_COMPACT = "toolbar_compact"
     private const val PREF_LABELS = "bottom_bar_labels"
     private const val PREF_BOTTOM_POSITION = "bottom_bar_in_bottom_position"
+    const val PREF_HOME_SLOT_ACTION = "toolbar_home_slot_action"
+    const val PREF_DOWNLOADS_SLOT_ACTION = "toolbar_downloads_slot_action"
 
     const val MIN_BOTTOM_ACTIONS = 3
     const val MAX_BOTTOM_ACTIONS = 6
 
     fun isLayoutKey(key: String?): Boolean = key == PREF_ORDER || key == PREF_HIDDEN || key == PREF_BOTTOM ||
         key == PREF_LONG_PRESS || key == PREF_COMPACT || key == PREF_LABELS || key == PREF_BOTTOM_POSITION ||
-        key == PREF_SEARCH_BAR_SHAPE || key == PREF_PROGRESS_STYLE || key == PREF_HOMEPAGE_SEARCH_SHAPE
+        key == PREF_SEARCH_BAR_SHAPE || key == PREF_PROGRESS_STYLE || key == PREF_HOMEPAGE_SEARCH_SHAPE ||
+        key == PREF_HOME_SLOT_ACTION || key == PREF_DOWNLOADS_SLOT_ACTION
 
     private fun ids(prefs: SharedPreferences, key: String): List<String> =
         prefs.getString(key, null)?.split(",")?.filter { it.isNotBlank() }.orEmpty()
@@ -184,6 +235,12 @@ object ToolbarCustomizationStore {
             val target = BottomBarAction.fromId(parts[1]) ?: return@mapNotNull null
             if (target == source || !target.canLongPress) null else source to target
         }.toMap()
+        val storedHomeSlot = prefs.getString(PREF_HOME_SLOT_ACTION, null)?.let { ToolbarSlotAction.fromId(it) }
+        val homeSlotAction = storedHomeSlot
+            ?: if (prefs.getBoolean("show_home_button", true)) ToolbarSlotAction.HOME else ToolbarSlotAction.NONE
+        val downloadsSlotAction = prefs.getString(PREF_DOWNLOADS_SLOT_ACTION, null)
+            ?.let { ToolbarSlotAction.fromId(it) }
+            ?: ToolbarSlotAction.DOWNLOADS
         return ToolbarLayout(
             order,
             hidden,
@@ -193,7 +250,9 @@ object ToolbarCustomizationStore {
             prefs.getBoolean(PREF_LABELS, false),
             prefs.getBoolean(PREF_BOTTOM_POSITION, false),
             resolveSearchBarShape(prefs),
-            prefs.getString(PREF_PROGRESS_STYLE, null)?.takeIf { it == PROGRESS_SQUIGGLE } ?: PROGRESS_CLASSIC
+            prefs.getString(PREF_PROGRESS_STYLE, null)?.takeIf { it == PROGRESS_SQUIGGLE } ?: PROGRESS_CLASSIC,
+            homeSlotAction,
+            downloadsSlotAction
         )
     }
 
@@ -208,6 +267,9 @@ object ToolbarCustomizationStore {
             .putBoolean(PREF_BOTTOM_POSITION, layout.showInBottomPosition)
             .putString(PREF_SEARCH_BAR_SHAPE, layout.searchShape)
             .putString(PREF_PROGRESS_STYLE, layout.progressStyle)
+            .putString(PREF_HOME_SLOT_ACTION, layout.homeSlotAction.id)
+            .putString(PREF_DOWNLOADS_SLOT_ACTION, layout.downloadsSlotAction.id)
+            .putBoolean("show_home_button", layout.homeSlotAction != ToolbarSlotAction.NONE)
             .apply()
     }
 
@@ -216,6 +278,7 @@ object ToolbarCustomizationStore {
             .remove(PREF_ORDER).remove(PREF_HIDDEN).remove(PREF_BOTTOM).remove(PREF_LONG_PRESS)
             .remove(PREF_COMPACT).remove(PREF_LABELS).remove(PREF_BOTTOM_POSITION)
             .remove(PREF_SEARCH_BAR_SHAPE).remove(PREF_PROGRESS_STYLE).remove(PREF_HOMEPAGE_SEARCH_SHAPE)
+            .remove(PREF_HOME_SLOT_ACTION).remove(PREF_DOWNLOADS_SLOT_ACTION).remove("show_home_button")
             .apply()
     }
 }

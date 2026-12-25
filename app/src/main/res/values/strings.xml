@@ -3272,4 +3272,24 @@
     <string name="pref_liquid_glass_title">Liquid Glass</string>
     <string name="pref_liquid_glass_summary">Refracting glass controls in Tab Switcher and Downloads</string>
     <string name="pref_liquid_glass_unsupported_summary">Requires Android 14 or newer</string>
+    <string name="toolbar_slot_none">None (Hidden)</string>
+    <string name="toolbar_home_slot_title">Home button slot</string>
+    <string name="toolbar_downloads_slot_title">Downloads button slot</string>
+    <string name="media_capture_btn_title">Media capture button</string>
+    <string name="media_capture_btn_floating_on_detect">Floating (only when media detected)</string>
+    <string name="media_capture_btn_floating_always">Floating (always visible)</string>
+    <string name="media_capture_btn_toolbar">In toolbar</string>
+    <string name="media_capture_btn_hidden">Hidden</string>
+    <string name="homepage_clean_mode_title">Clean homepage</string>
+    <string name="homepage_clean_mode_summary">Hide quick actions, favorites, recent sites, widgets, and greeting for a minimal start page</string>
+    <string name="homepage_show_search_title">Show search bar</string>
+    <string name="homepage_show_search_summary">Display the search bar on the homepage</string>
+    <string name="nested_scroll_shrink_pill">Shrink to pill</string>
+    <string name="nested_scroll_shrink_pill_desc">Shrink the bottom bar into a compact domain pill while scrolling</string>
+    <string name="tab_menu_grid_view">Grid view</string>
+    <string name="tab_menu_deck_view">Card deck</string>
+    <string name="menu_page_zoom">Page zoom</string>
+    <string name="menu_element_zapper">Element zapper</string>
+    <string name="element_zapper_hint">Tap any element to hide</string>
+    <string name="element_zapper_done">Done</string>
 </resources>

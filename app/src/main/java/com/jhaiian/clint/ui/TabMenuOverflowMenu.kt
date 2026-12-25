@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.VerticalAlignBottom
@@ -47,6 +49,8 @@ fun TabMenuOverflowMenu(
     onRecentlyClosed: (() -> Unit)? = null,
     listView: Boolean = false,
     onToggleListView: (() -> Unit)? = null,
+    viewMode: com.jhaiian.clint.tabs.TabViewMode? = null,
+    onSelectViewMode: ((com.jhaiian.clint.tabs.TabViewMode) -> Unit)? = null,
     buttonsAtBottom: Boolean = false,
     onToggleButtonsAtBottom: (() -> Unit)? = null,
     tabsAtBottom: Boolean = false,
@@ -99,7 +103,7 @@ fun TabMenuOverflowMenu(
         ListMenuItem(Icons.Filled.SelectAll, stringResource(R.string.tab_menu_select_mode_desc), checked = false) {
             onDismiss(); onSelectTabs()
         }
-        if (onCollapseAllGroups != null || onExpandAllGroups != null || onToggleGroupBar != null || onToggleListView != null || onToggleButtonsAtBottom != null || onToggleTabsAtBottom != null) {
+        if (onCollapseAllGroups != null || onExpandAllGroups != null || onToggleGroupBar != null || onToggleListView != null || onSelectViewMode != null || onToggleButtonsAtBottom != null || onToggleTabsAtBottom != null) {
             HorizontalDivider(color = colors.divider)
         }
         onCollapseAllGroups?.let { action ->
@@ -117,9 +121,21 @@ fun TabMenuOverflowMenu(
                 onDismiss(); action()
             }
         }
-        onToggleListView?.let { action ->
-            ListMenuItem(Icons.AutoMirrored.Filled.ViewList, stringResource(R.string.tab_menu_list_view), checked = listView) {
-                onDismiss(); action()
+        if (onSelectViewMode != null && viewMode != null) {
+            ListMenuItem(Icons.Filled.GridView, stringResource(R.string.tab_menu_grid_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.GRID) {
+                onDismiss(); onSelectViewMode(com.jhaiian.clint.tabs.TabViewMode.GRID)
+            }
+            ListMenuItem(Icons.AutoMirrored.Filled.ViewList, stringResource(R.string.tab_menu_list_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.LIST) {
+                onDismiss(); onSelectViewMode(com.jhaiian.clint.tabs.TabViewMode.LIST)
+            }
+            ListMenuItem(Icons.Filled.ViewCarousel, stringResource(R.string.tab_menu_deck_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.DECK) {
+                onDismiss(); onSelectViewMode(com.jhaiian.clint.tabs.TabViewMode.DECK)
+            }
+        } else {
+            onToggleListView?.let { action ->
+                ListMenuItem(Icons.AutoMirrored.Filled.ViewList, stringResource(R.string.tab_menu_list_view), checked = listView) {
+                    onDismiss(); action()
+                }
             }
         }
         onToggleButtonsAtBottom?.let { action ->

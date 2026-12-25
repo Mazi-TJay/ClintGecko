@@ -9,6 +9,7 @@ import com.jhaiian.clint.bookmarks.BookmarksActivity
 import com.jhaiian.clint.blocker.WebsiteBlocker
 import com.jhaiian.clint.blocker.WebsiteBlockerActivity
 import com.jhaiian.clint.browser.MainActivity
+import com.jhaiian.clint.browser.startElementZapper
 import com.jhaiian.clint.browser.delegates.toggleDesktopMode
 import com.jhaiian.clint.browser.toolbar.ToolbarPrefs
 import com.jhaiian.clint.browser.delegates.navGoBack
@@ -83,7 +84,8 @@ internal data class BrowserMenuSnapshot(
     val canTranslatePage: Boolean,
     val isPageTranslated: Boolean,
     val layout: BrowserMenuLayout,
-    val isIncognito: Boolean = false
+    val isIncognito: Boolean = false,
+    val pageZoomPercent: Int = 100
 )
 
 internal class BrowserMenuActions(
@@ -127,6 +129,8 @@ internal class BrowserMenuActions(
     val onOpenTranslationSettings: () -> Unit = {},
     val onSiteInfo: () -> Unit = {},
     val onCustomize: () -> Unit = {},
+    val onPageZoomChange: (Int) -> Unit = {},
+    val onElementZapper: () -> Unit = {},
     val onExit: () -> Unit = {}
 )
 
@@ -167,7 +171,8 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         canUseCookiesControl = tab?.isIncognito == false && isHttp,
         canTranslatePage = isHttp,
         isPageTranslated = wv != null && wv.translator.state.value.isRequested,
-        layout = BrowserMenuCustomizationStore.readLayout(prefs)
+        layout = BrowserMenuCustomizationStore.readLayout(prefs),
+        pageZoomPercent = tab?.id?.let { uiState.tabZoomPercents[it] } ?: 100
     )
 }
 
@@ -233,8 +238,17 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onOpenTranslationSettings = { dismiss(); openTranslationSettings() },
     onSiteInfo = { dismiss(); openSiteInfo() },
     onCustomize = { dismiss(); startActivity(Intent(this, MenuCustomizationActivity::class.java)) },
+    onPageZoomChange = { percent -> setActiveTabZoom(percent) },
+    onElementZapper = { dismiss(); startElementZapper() },
     onExit = { dismiss(); exitClint() }
 )
+
+internal fun MainActivity.setActiveTabZoom(percent: Int) {
+    val clamped = percent.coerceIn(50, 200)
+    val tab = tabManager.activeTab ?: return
+    uiState.tabZoomPercents[tab.id] = clamped
+    tab.webView.evaluateJavascript("document.documentElement.style.zoom='${clamped}%';", null)
+}
 
 internal fun MainActivity.onMenuOpenProfiles() { startActivity(Intent(this, ProfilesActivity::class.java)) }
 internal fun MainActivity.onMenuDownloads() { startActivity(Intent(this, DownloadsActivity::class.java)) }

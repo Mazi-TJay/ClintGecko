@@ -1,5 +1,9 @@
 package com.jhaiian.clint.browser.home
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -7,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,10 +38,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,49 +63,101 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.rememberClintFavicon
+import com.jhaiian.clint.ui.glass.GlassGroup
+import com.jhaiian.clint.ui.glass.GlassScope
 import com.jhaiian.clint.ui.theme.LocalClintColors
+
+internal val LocalHomeGlassScope = compositionLocalOf<GlassScope?> { null }
+internal val LocalHomeGlassEnabled = compositionLocalOf { false }
+
+private fun homeGlassRimBrush(isLight: Boolean): Brush = Brush.verticalGradient(
+    if (isLight) {
+        listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.25f))
+    } else {
+        listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.06f))
+    }
+)
 
 @Composable
 internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, style: String, title: String) {
     val colors = LocalClintColors.current
-    val glowSize = if (compact) 72.dp else 96.dp
-    val cardSize = if (compact) 52.dp else 68.dp
-    val shape = RoundedCornerShape(22.dp)
+    val glassScope = LocalHomeGlassScope.current
+    val glassEnabled = LocalHomeGlassEnabled.current
+    val glowSize = if (compact) 84.dp else 112.dp
+    val cardSize = if (compact) 64.dp else 84.dp
+    val shape = if (glassEnabled) CircleShape else RoundedCornerShape(22.dp)
     val showLogo = style != HOMEPAGE_HERO_TEXT
     val showText = style != HOMEPAGE_HERO_LOGO
+    val heroInteraction = remember { MutableInteractionSource() }
+    val heroPressed by heroInteraction.collectIsPressedAsState()
+    var spinTarget by remember { mutableFloatStateOf(0f) }
+    val spinAngle by animateFloatAsState(
+        targetValue = spinTarget,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        label = "heroSpin"
+    )
+    val heroScale by animateFloatAsState(
+        targetValue = if (heroPressed) 0.91f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "heroScale"
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (showLogo) Box(modifier = Modifier.size(glowSize), contentAlignment = Alignment.Center) {
-            if (showGlow) {
+            if (showGlow || (glassEnabled && !colors.isLight)) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .background(
-                            Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.30f), Color.Transparent)),
+                            Brush.radialGradient(
+                                listOf(
+                                    Color(0xFF38BDF8).copy(alpha = if (glassEnabled) 0.24f else 0.30f),
+                                    colors.primary.copy(alpha = if (glassEnabled) 0.14f else 0.0f),
+                                    Color.Transparent
+                                )
+                            ),
                             CircleShape
                         )
                 )
             }
-            Box(
-                modifier = Modifier
+            val medallionModifier = if (glassScope != null) {
+                with(glassScope) {
+                    Modifier
+                        .size(cardSize)
+                        .graphicsLayer { scaleX = heroScale; scaleY = heroScale }
+                        .glass(
+                            cornerRadius = cardSize / 2,
+                            tint = colors.cardBackground.copy(alpha = if (colors.isLight) 0.55f else 0.34f)
+                        )
+                        .border(1.2.dp, homeGlassRimBrush(colors.isLight), shape)
+                        .clickable(interactionSource = heroInteraction, indication = null) {
+                            if (!isIncognito) spinTarget += 360f
+                        }
+                }
+            } else {
+                Modifier
                     .size(cardSize)
                     .clip(shape)
                     .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
-                    .border(1.dp, colors.primary.copy(alpha = 0.25f), shape),
+                    .border(1.dp, colors.primary.copy(alpha = 0.25f), shape)
+            }
+            Box(
+                modifier = medallionModifier,
                 contentAlignment = Alignment.Center
             ) {
                 if (isIncognito) {
                     Icon(
-                        imageVector = Icons.Filled.VisibilityOff,
+                        painter = painterResource(R.drawable.pui_ic_incognito),
                         contentDescription = null,
                         tint = colors.primary,
-                        modifier = Modifier.size(if (compact) 28.dp else 36.dp)
+                        modifier = Modifier.size(if (compact) 30.dp else 38.dp)
                     )
                 } else {
                     Image(
                         painter = painterResource(R.drawable.ic_clint_logo),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(colors.primary),
-                        modifier = Modifier.size(if (compact) 40.dp else 52.dp)
+                        modifier = Modifier
+                            .size(if (compact) 44.dp else 60.dp)
+                            .graphicsLayer { rotationZ = spinAngle }
                     )
                 }
             }
@@ -148,20 +209,23 @@ internal fun HomeSearchPill(
     showVoice: Boolean = true
 ) {
     val colors = LocalClintColors.current
-    Surface(
-        onClick = onClick,
-        color = colors.addressBarColor,
-        shape = RoundedCornerShape(corner),
-        border = BorderStroke(1.dp, colors.divider),
-        shadowElevation = if (colors.isLight) 2.dp else 0.dp,
-        modifier = modifier.fillMaxWidth().height(height)
-    ) {
+    val glassScope = LocalHomeGlassScope.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "searchScale"
+    )
+    val pillContent: @Composable () -> Unit = {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 18.dp, end = if (showVoice) 6.dp else 18.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 18.dp, end = if (showVoice) 8.dp else 18.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.Search,
+                painter = painterResource(R.drawable.pui_ic_search),
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(22.dp)
@@ -175,14 +239,59 @@ internal fun HomeSearchPill(
                 modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)
             )
             if (showVoice) {
-                IconButton(onClick = onVoice) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (glassScope != null) {
+                                Modifier
+                                    .background(Color.White.copy(alpha = if (colors.isLight) 0.38f else 0.08f))
+                                    .border(1.dp, homeGlassRimBrush(colors.isLight), CircleShape)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .clickable(onClick = onVoice),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
-                        imageVector = Icons.Filled.Mic,
+                        painter = painterResource(R.drawable.pui_ic_mic),
                         contentDescription = stringResource(R.string.voice_search),
-                        tint = colors.iconTint
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
+        }
+    }
+    if (glassScope != null) {
+        with(glassScope) {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(height)
+                    .graphicsLayer { scaleX = scale; scaleY = scale }
+                    .glass(
+                        cornerRadius = corner,
+                        tint = colors.addressBarColor.copy(alpha = if (colors.isLight) 0.68f else 0.46f)
+                    )
+                    .border(1.dp, homeGlassRimBrush(colors.isLight), RoundedCornerShape(corner))
+                    .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            ) {
+                pillContent()
+            }
+        }
+    } else {
+        Surface(
+            onClick = onClick,
+            color = colors.addressBarColor,
+            shape = RoundedCornerShape(corner),
+            border = BorderStroke(1.dp, colors.divider),
+            shadowElevation = if (colors.isLight) 2.dp else 0.dp,
+            modifier = modifier.fillMaxWidth().height(height)
+        ) {
+            pillContent()
         }
     }
 }
@@ -190,31 +299,71 @@ internal fun HomeSearchPill(
 @Composable
 internal fun HomeQuickActions(actions: List<HomeAction>) {
     val colors = LocalClintColors.current
+    val glassScope = LocalHomeGlassScope.current
+    val baseCorner = LocalHomeCardCorner.current * 0.9f
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         actions.chunked(4).forEach { rowActions ->
+            val group = remember { GlassGroup(mergeRadius = 0.dp) }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 rowActions.forEach { action ->
+                    val interaction = remember { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val tileScale by animateFloatAsState(
+                        targetValue = if (pressed) 1.07f else 1f,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+                        label = "actionScale"
+                    )
+                    val tileCorner by animateDpAsState(
+                        targetValue = if (pressed) 14.dp else baseCorner,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                        label = "actionCorner"
+                    )
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(16.dp))
-                            .clickable(onClick = action.onClick)
+                            .clickable(interactionSource = interaction, indication = null, onClick = action.onClick)
                             .padding(vertical = 8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
+                        val iconBoxMod = if (glassScope != null) {
+                            with(glassScope) {
+                                Modifier
+                                    .size(58.dp)
+                                    .graphicsLayer { scaleX = tileScale; scaleY = tileScale }
+                                    .glass(
+                                        cornerRadius = tileCorner,
+                                        tint = colors.cardBackground.copy(alpha = if (colors.isLight) 0.66f else 0.44f),
+                                        group = group
+                                    )
+                                    .border(1.dp, homeGlassRimBrush(colors.isLight), RoundedCornerShape(tileCorner))
+                            }
+                        } else {
+                            Modifier
                                 .size(56.dp)
-                                .clip(RoundedCornerShape(LocalHomeCardCorner.current * 0.9f))
-                                .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current)),
+                                .clip(RoundedCornerShape(baseCorner))
+                                .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
+                        }
+                        Box(
+                            modifier = iconBoxMod,
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            val res = action.iconRes
+                            if (res != null) {
+                                Icon(
+                                    painter = painterResource(res),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                         Text(
                             text = stringResource(action.labelRes),
@@ -260,7 +409,7 @@ internal fun HomeEmptyFavorites(onAdd: () -> Unit) {
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.Add,
+                painter = painterResource(R.drawable.pui_ic_add),
                 contentDescription = null,
                 tint = colors.primary,
                 modifier = Modifier.size(24.dp)
@@ -279,10 +428,13 @@ internal fun HomeEmptyFavorites(onAdd: () -> Unit) {
 @Composable
 internal fun HomeRecentCard(sites: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>) {
     val colors = LocalClintColors.current
+    val glassEnabled = LocalHomeGlassEnabled.current
     var menuUrl by remember { mutableStateOf<String?>(null) }
+    val cardShape = RoundedCornerShape(LocalHomeCardCorner.current)
     Surface(
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-        shape = RoundedCornerShape(LocalHomeCardCorner.current),
+        color = colors.cardBackground.copy(alpha = if (glassEnabled) (LocalHomeCardAlpha.current * 0.72f) else LocalHomeCardAlpha.current),
+        shape = cardShape,
+        border = if (glassEnabled) BorderStroke(1.dp, homeGlassRimBrush(colors.isLight)) else null,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -348,11 +500,11 @@ private fun SiteIcon(site: HomeSite, boxSize: Dp, iconSize: Dp, corner: Dp, back
                 modifier = Modifier.size(iconSize).clip(RoundedCornerShape(6.dp))
             )
         } else {
-            Text(
-                text = labelOf(site).take(1).uppercase(),
-                color = colors.primary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold
+            Icon(
+                painter = painterResource(R.drawable.pui_ic_link),
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(iconSize)
             )
         }
     }
@@ -431,7 +583,6 @@ internal fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: B
                         Image(
                             painter = painterResource(R.drawable.ic_clint_logo),
                             contentDescription = null,
-                            colorFilter = ColorFilter.tint(colors.primary),
                             modifier = Modifier.size(if (compact) 40.dp else 54.dp)
                         )
                     }
@@ -493,12 +644,22 @@ internal fun HomeDesktopActions(actions: List<HomeAction>, perRow: Int) {
                             horizontalArrangement = Arrangement.Center,
                             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
                         ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            val res = action.iconRes
+                            if (res != null) {
+                                Icon(
+                                    painter = painterResource(res),
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Text(
                                 text = stringResource(action.labelRes),
                                 color = colors.onSurface,

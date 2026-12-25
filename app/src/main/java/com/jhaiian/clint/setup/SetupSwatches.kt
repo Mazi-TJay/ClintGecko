@@ -253,6 +253,7 @@ fun scrollCardVisible(kind: String, position: String): Boolean = when (kind) {
     "off" -> true
     "search_bar" -> position != "bottom"
     "navigation_bar" -> position != "top"
+    "shrink_pill" -> position == "bottom"
     "both" -> position == "split"
     else -> true
 }
@@ -277,7 +278,7 @@ fun ScrollHidePreview(
     } else 0f
 
     val topFraction = if (kind == "search_bar" || kind == "both") -f else 0f
-    val bottomFraction = if (kind == "navigation_bar" || kind == "both") f else 0f
+    val bottomFraction = if (kind == "navigation_bar" || kind == "both" || kind == "shrink_pill") f else 0f
     val pillFraction = if (pillAtTop) topFraction else bottomFraction
     val dotsFraction = if (kind == "navigation_bar" || kind == "both") bottomFraction else 0f
 

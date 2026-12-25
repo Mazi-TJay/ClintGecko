@@ -19,13 +19,22 @@ import com.jhaiian.clint.browser.find.onSuggestionFindChosen
 import com.jhaiian.clint.browser.find.openFind
 import com.jhaiian.clint.browser.delegates.*
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -108,6 +117,7 @@ import com.jhaiian.clint.browser.video.VideoPlayerOverlay
 import com.jhaiian.clint.browser.webview.OpenInAppDialog
 import com.jhaiian.clint.downloads.DownloadConflictDialog
 import com.jhaiian.clint.downloads.mega.MegaDownloadFab
+import com.jhaiian.clint.mediacapture.MediaCaptureFloatingButton
 import com.jhaiian.clint.parental.ParentalGateHost
 import com.jhaiian.clint.privacy.IncognitoKeyboard
 import com.jhaiian.clint.profiles.ProfilePickerDialog
@@ -191,6 +201,20 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             state = state,
             visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
             modifier = Modifier.align(Alignment.BottomEnd)
+        )
+        MediaCaptureFloatingButton(
+            activity = activity,
+            state = state,
+            visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
+            modifier = Modifier.align(Alignment.BottomEnd)
+        )
+        LaunchedEffect(state.isHomePage, state.activeTabId) {
+            if (state.elementZapperActive) activity.stopElementZapper()
+        }
+        ElementZapperBar(
+            activity = activity,
+            state = state,
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
             VideoPlayerOverlay(state.video, remember { activity.videoPlayerController() })
@@ -761,44 +785,112 @@ private fun BottomToolbar(
 ) {
     val colors = LocalClintColors.current
     val density = LocalDensity.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx }
-            .onGloballyPositioned { coordinates ->
-                val h = coordinates.size.height
-                if (h > 0 && state.bottomBarFullHeightPx != h) {
-                    state.bottomBarFullHeightPx = h
-                    activity.updateMainContentInsets()
+    val shrinkPill = state.scrollHideMode == "shrink_pill" && !state.isHomePage
+    val toolbarContent: @Composable (Modifier) -> Unit = { colMod ->
+        Column(
+            modifier = colMod
+                .fillMaxWidth()
+                .onGloballyPositioned { coordinates ->
+                    val h = coordinates.size.height
+                    if (h > 0 && state.bottomBarFullHeightPx != h) {
+                        state.bottomBarFullHeightPx = h
+                        activity.updateMainContentInsets()
+                    }
+                }
+                .background(colors.surface)
+                .padding(bottom = with(density) { bottomPaddingPx.toDp() })
+        ) {
+            PageLoadProgress(state)
+            if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
+            if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
+            AddressBarRow(
+                activity = activity,
+                isIncognito = state.isIncognito,
+                addressBarText = state.addressBarTextBottom,
+                isSecure = state.addressBarSecureBottom,
+                tabCountText = state.tabCountText,
+                isMediaCaptureEnabled = state.isMediaCaptureEnabled,
+                activeTabId = state.activeTabId,
+                onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
+                onTabCountClick = onTabCountClick,
+                onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
+                showHomeButton = state.showHomeButton,
+                homeButtonOnRight = state.homeButtonOnRight,
+                stripUrlScheme = state.stripUrlScheme,
+                onHomeClick = { activity.navGoHome() },
+                onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
+                onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
+                openTabsSwipeDirection = -1,
+                isBottomBar = true
+            )
+            if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
+        }
+    }
+    if (shrinkPill) {
+        val fraction = state.bottomBarFraction.coerceIn(0f, 1f)
+        Box(modifier = modifier.fillMaxWidth()) {
+            toolbarContent(
+                Modifier.graphicsLayer {
+                    alpha = (1f - fraction * 1.5f).coerceIn(0f, 1f)
+                    translationY = fraction * state.bottomBarFullHeightPx * 0.45f
+                    scaleX = 1f - fraction * 0.08f
+                    scaleY = 1f - fraction * 0.08f
+                }
+            )
+            if (fraction > 0.25f) {
+                val pillProgress = ((fraction - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                val hostLabel = remember(state.addressBarTextBottom) {
+                    runCatching { android.net.Uri.parse(state.addressBarTextBottom).host?.removePrefix("www.") }
+                        .getOrNull()?.takeIf { it.isNotBlank() }
+                        ?: state.addressBarTextBottom
+                }
+                val rimBrush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (colors.isLight) 0.55f else 0.30f),
+                        Color.White.copy(alpha = if (colors.isLight) 0.14f else 0.08f)
+                    )
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = colors.addressBarColor.copy(alpha = 0.90f),
+                    border = BorderStroke(1.dp, rimBrush),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = with(density) { bottomPaddingPx.toDp() } + 8.dp)
+                        .graphicsLayer {
+                            alpha = pillProgress
+                            scaleX = 0.82f + 0.18f * pillProgress
+                            scaleY = 0.82f + 0.18f * pillProgress
+                        }
+                        .clip(CircleShape)
+                        .clickable { activity.showBars(animated = true) }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (state.addressBarSecureBottom) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                            contentDescription = null,
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = hostLabel.ifBlank { stringResource(R.string.app_name) },
+                            color = colors.onSurface,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
-            .background(colors.surface)
-            .padding(bottom = with(density) { bottomPaddingPx.toDp() })
-    ) {
-        PageLoadProgress(state)
-        if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
-        if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
-        AddressBarRow(
-            activity = activity,
-            isIncognito = state.isIncognito,
-            addressBarText = state.addressBarTextBottom,
-            isSecure = state.addressBarSecureBottom,
-            tabCountText = state.tabCountText,
-            isMediaCaptureEnabled = state.isMediaCaptureEnabled,
-            activeTabId = state.activeTabId,
-            onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
-            onTabCountClick = onTabCountClick,
-            onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
-            showHomeButton = state.showHomeButton,
-            homeButtonOnRight = state.homeButtonOnRight,
-            stripUrlScheme = state.stripUrlScheme,
-            onHomeClick = { activity.navGoHome() },
-            onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
-            onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
-            openTabsSwipeDirection = -1,
-            isBottomBar = true
-        )
-        if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
+        }
+    } else {
+        toolbarContent(modifier.graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx })
     }
 }
 

@@ -25,6 +25,8 @@ const val PREF_HOMEPAGE_TITLE_TEXT = "homepage_title_text"
 const val PREF_HOMEPAGE_SHOW_GREETING = "homepage_show_greeting"
 const val PREF_HOMEPAGE_SEARCH_SHAPE = "homepage_search_shape"
 const val PREF_HOMEPAGE_SHOW_VOICE = "homepage_show_voice"
+const val PREF_HOMEPAGE_CLEAN_MODE = "homepage_clean_mode"
+const val PREF_HOMEPAGE_SHOW_SEARCH = "homepage_show_search"
 const val PREF_HOMEPAGE_COLUMNS = "homepage_columns"
 const val PREF_HOMEPAGE_RECENT_COUNT = "homepage_recent_count"
 const val PREF_HOMEPAGE_CARD_OPACITY = "homepage_card_opacity"
@@ -162,7 +164,9 @@ data class HomepageLayout(
     val imageBlur: Int = 0,
     val imageParallax: Boolean = false,
     val imageSeparateDark: Boolean = false,
-    val separateTiles: Boolean = false
+    val separateTiles: Boolean = false,
+    val cleanMode: Boolean = false,
+    val showSearchBar: Boolean = true
 )
 
 internal fun HomepageLayout.solidColor(colors: ClintColors): Color =
@@ -250,7 +254,9 @@ fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: St
         imageBlur = scope.int(PREF_HOMEPAGE_IMAGE_BLUR, 0).coerceIn(0, 100),
         imageParallax = scope.bool(PREF_HOMEPAGE_IMAGE_PARALLAX, false),
         imageSeparateDark = scope.bool(PREF_HOMEPAGE_IMAGE_SEPARATE_DARK, false),
-        separateTiles = !isDefaultHomepageProfile(profileId) && prefs.getBoolean(homepageKey(PREF_HOMEPAGE_SEPARATE_TILES, profileId), false)
+        separateTiles = !isDefaultHomepageProfile(profileId) && prefs.getBoolean(homepageKey(PREF_HOMEPAGE_SEPARATE_TILES, profileId), false),
+        cleanMode = scope.bool(PREF_HOMEPAGE_CLEAN_MODE, false),
+        showSearchBar = scope.bool(PREF_HOMEPAGE_SHOW_SEARCH, true)
     )
 }
 
