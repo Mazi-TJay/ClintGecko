@@ -206,7 +206,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             activity = activity,
             state = state,
             visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
-            modifier = Modifier.align(Alignment.BottomEnd)
+            modifier = Modifier.fillMaxSize()
         )
         LaunchedEffect(state.isHomePage, state.activeTabId) {
             if (state.elementZapperActive) activity.stopElementZapper()

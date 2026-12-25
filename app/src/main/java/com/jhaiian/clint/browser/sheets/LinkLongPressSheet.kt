@@ -125,38 +125,38 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
 
             LongPressSheetDivider()
 
-            LongPressActionRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab)) {
+            LongPressActionRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab), iconRes = R.drawable.pui_ic_open_in_new) {
                 dismissAnd { activity.onLinkOpenInNewTab(request.url) }
             }
-            LongPressActionRow(Icons.Filled.Tab, stringResource(R.string.link_open_new_tab_background)) {
+            LongPressActionRow(Icons.Filled.Tab, stringResource(R.string.link_open_new_tab_background), iconRes = R.drawable.pui_ic_tab) {
                 dismissAnd { activity.onLinkOpenNewTabBackground(request.url) }
             }
             if (groupsEnabled) {
-                LongPressActionRow(Icons.Filled.Workspaces, stringResource(R.string.link_open_in_new_tab_in_group)) {
+                LongPressActionRow(Icons.Filled.Workspaces, stringResource(R.string.link_open_in_new_tab_in_group), iconRes = R.drawable.pui_ic_group) {
                     dismissAnd { activity.onLinkOpenInNewTabInGroup(request.url) }
                 }
             }
             if (incognito) {
-                LongPressActionRow(Icons.Filled.Visibility, stringResource(R.string.link_open_in_normal_tab)) {
+                LongPressActionRow(Icons.Filled.Visibility, stringResource(R.string.link_open_in_normal_tab), iconRes = R.drawable.pui_ic_eye) {
                     dismissAnd { activity.onLinkOpenInNormalTab(request.url) }
                 }
             } else {
-                LongPressActionRow(Icons.Filled.VisibilityOff, stringResource(R.string.link_open_incognito)) {
+                LongPressActionRow(Icons.Filled.VisibilityOff, stringResource(R.string.link_open_incognito), iconRes = R.drawable.pui_ic_incognito) {
                     dismissAnd { activity.onLinkOpenIncognito(request.url) }
                 }
             }
-            LongPressActionRow(Icons.Filled.ZoomIn, stringResource(R.string.link_preview_page)) {
+            LongPressActionRow(Icons.Filled.ZoomIn, stringResource(R.string.link_preview_page), iconRes = R.drawable.pui_ic_zoom) {
                 dismissAnd { activity.onLinkPreviewPage(request.url) }
             }
-            LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.link_copy_address)) {
+            LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.link_copy_address), iconRes = R.drawable.pui_ic_copy) {
                 dismissAnd { activity.onLinkCopyAddress(request.url) }
             }
             if (hasLinkText) {
-                LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.link_copy_text)) {
+                LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.link_copy_text), iconRes = R.drawable.pui_ic_copy) {
                     dismissAnd { activity.onLinkCopyText(request.url, request.linkText) }
                 }
             }
-            LongPressActionRow(Icons.Filled.Share, stringResource(R.string.link_share)) {
+            LongPressActionRow(Icons.Filled.Share, stringResource(R.string.link_share), iconRes = R.drawable.pui_ic_share) {
                 dismissAnd { activity.onLinkShare(request.url) }
             }
             if (isVideoLink) {
@@ -166,19 +166,19 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
             }
             if (request.imageUrl.isNotEmpty()) {
                 LongPressSheetDivider()
-                LongPressActionRow(Icons.Filled.Download, stringResource(R.string.image_download)) {
+                LongPressActionRow(Icons.Filled.Download, stringResource(R.string.image_download), iconRes = R.drawable.pui_ic_download) {
                     dismissAnd { activity.onImageDownload(request.imageUrl, request.imageAlt) }
                 }
-                LongPressActionRow(Icons.Filled.Image, stringResource(R.string.image_preview)) {
+                LongPressActionRow(Icons.Filled.Image, stringResource(R.string.image_preview), iconRes = R.drawable.pui_ic_image) {
                     dismissAnd { activity.onImagePreview(request.imageUrl) }
                 }
-                LongPressActionRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab)) {
+                LongPressActionRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab), iconRes = R.drawable.pui_ic_open_in_new) {
                     dismissAnd { activity.onImageOpenInNewTab(request.imageUrl) }
                 }
-                LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.image_copy)) {
+                LongPressActionRow(Icons.Filled.ContentCopy, stringResource(R.string.image_copy), iconRes = R.drawable.pui_ic_copy) {
                     dismissAnd { activity.onImageCopy(request.imageUrl) }
                 }
-                LongPressActionRow(Icons.Filled.Share, stringResource(R.string.image_share)) {
+                LongPressActionRow(Icons.Filled.Share, stringResource(R.string.image_share), iconRes = R.drawable.pui_ic_share) {
                     dismissAnd { activity.onImageShare(request.imageUrl) }
                 }
             }
@@ -192,14 +192,55 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
 @Composable
 private fun LinkFaviconChip(favicon: Bitmap?, colors: ClintColors) {
     val chipShape = RoundedCornerShape(11.dp)
+    val needsLightBacking = !colors.isLight && favicon != null && remember(favicon) { isDarkFavicon(favicon) }
     Box(
         Modifier.size(40.dp).clip(chipShape).background(colors.surfaceVariant).border(1.dp, colors.popupStroke, chipShape),
         contentAlignment = Alignment.Center
     ) {
         if (favicon != null) {
-            Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(22.dp))
+            if (needsLightBacking) {
+                Box(
+                    Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.90f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(22.dp))
+                }
+            } else {
+                Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(22.dp))
+            }
         } else {
-            Icon(Icons.Filled.Link, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
+            Icon(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.pui_ic_link),
+                contentDescription = null,
+                tint = colors.iconTint,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
+}
+
+private fun isDarkFavicon(bmp: Bitmap): Boolean {
+    if (bmp.width <= 0 || bmp.height <= 0) return false
+    val stepX = (bmp.width / 16).coerceAtLeast(1)
+    val stepY = (bmp.height / 16).coerceAtLeast(1)
+    var totalLum = 0f
+    var count = 0
+    var y = 0
+    while (y < bmp.height) {
+        var x = 0
+        while (x < bmp.width) {
+            val pixel = bmp.getPixel(x, y)
+            val a = (pixel ushr 24) and 0xFF
+            if (a > 128) {
+                val r = ((pixel ushr 16) and 0xFF) / 255f
+                val g = ((pixel ushr 8) and 0xFF) / 255f
+                val b = (pixel and 0xFF) / 255f
+                totalLum += 0.2126f * r + 0.7152f * g + 0.0722f * b
+                count++
+            }
+            x += stepX
+        }
+        y += stepY
+    }
+    return count > 0 && (totalLum / count) < 0.25f
 }

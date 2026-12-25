@@ -107,7 +107,7 @@ internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modi
     var snapshot by remember { mutableStateOf<BrowserMenuSnapshot?>(null) }
     val colors = LocalClintColors.current
     val configuration = LocalConfiguration.current
-    val maxMenuHeight = configuration.screenHeightDp.dp * 0.9f
+    val maxMenuHeight = (configuration.screenHeightDp.dp * 0.78f).coerceAtLeast(320.dp)
     val actions = remember(activity) { activity.buildMenuActions(dismiss = { expanded = false }) }
     val rememberScroll = activity.prefs[MenuPrefs.REMEMBER_SCROLL]
     val scrollResetKey = if (rememberScroll) null else openCount
@@ -285,6 +285,14 @@ private fun CustomizableMenuItem.puiIconRes(): Int? = when (this) {
     CustomizableMenuItem.TRANSLATE -> R.drawable.pui_ic_translate
     CustomizableMenuItem.DESKTOP_MODE -> R.drawable.pui_ic_desktop
     CustomizableMenuItem.DATA_SAVER -> R.drawable.pui_ic_datasaver
+    CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> R.drawable.pui_ic_datasaver
+    CustomizableMenuItem.OPEN_IN_APP -> R.drawable.pui_ic_open_in_new
+    CustomizableMenuItem.CREATE_SHORTCUT -> R.drawable.pui_ic_shortcut
+    CustomizableMenuItem.CREATE_FAVORITE -> R.drawable.pui_ic_star
+    CustomizableMenuItem.GRABBER -> R.drawable.pui_ic_grabber
+    CustomizableMenuItem.COOKIES_CONTROL -> R.drawable.pui_ic_cookie
+    CustomizableMenuItem.ELEMENT_ZAPPER -> R.drawable.pui_ic_zapper
+    CustomizableMenuItem.EXIT -> R.drawable.pui_ic_power
     else -> null
 }
 
@@ -523,7 +531,7 @@ private fun SheetMenuLayout(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MenuFooterButton(Icons.Filled.Settings, stringResource(R.string.settings), filled = true, onClick = actions.onSettings, modifier = Modifier.weight(1f), iconRes = R.drawable.pui_ic_settings)
-            MenuFooterButton(Icons.Filled.Edit, stringResource(R.string.menu_customize), filled = false, onClick = actions.onCustomize, modifier = Modifier.weight(1f))
+            MenuFooterButton(Icons.Filled.Edit, stringResource(R.string.menu_customize), filled = false, onClick = actions.onCustomize, modifier = Modifier.weight(1f), iconRes = R.drawable.pui_ic_edit)
         }
     }
 }
@@ -541,7 +549,7 @@ private fun PopupMenuLayout(
     val colors = LocalClintColors.current
     val layout = snapshot.layout
     val rowHeight = if (layout.compact) 42.dp else 46.dp
-    Column(modifier.padding(horizontal = 8.dp)) {
+    Column(modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         if (snapshot.showNavRow && snapshot.layout.showNavBar) {
             MenuNavRow(snapshot, actions, height = 48.dp, corner = 16.dp)
         }
@@ -591,7 +599,7 @@ private fun PopupMenuLayout(
                 onClick = actions.onCustomize,
                 modifier = Modifier.padding(start = 4.dp).size(42.dp).clip(CircleShape).background(colors.surfaceVariant)
             ) {
-                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
+                Icon(painter = painterResource(R.drawable.pui_ic_edit), contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -610,19 +618,33 @@ private fun MenuPageZoomRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surfaceVariant.copy(alpha = colors.surfaceVariant.alpha * 0.5f))
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     } else {
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     }
     Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.primary.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.pui_ic_zoom),
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
         Text(
             text = stringResource(R.string.menu_page_zoom),
             color = colors.onSurface,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).padding(start = 14.dp)
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,

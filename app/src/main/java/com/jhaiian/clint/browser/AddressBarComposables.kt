@@ -413,12 +413,26 @@ internal fun AddressBarRow(
                             } else Modifier
                         )
                 ) {
-                    Icon(
-                        imageVector = if (!hasSiteInfo) Icons.Filled.Search else if (isSecure) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                        contentDescription = if (hasSiteInfo) stringResource(R.string.site_info_title) else null,
-                        tint = colors.iconTint,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    when {
+                        !hasSiteInfo -> Icon(
+                            painter = painterResource(R.drawable.pui_ic_search),
+                            contentDescription = null,
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        isSecure -> Icon(
+                            painter = painterResource(R.drawable.pui_ic_lock),
+                            contentDescription = stringResource(R.string.site_info_title),
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        else -> Icon(
+                            imageVector = Icons.Filled.LockOpen,
+                            contentDescription = stringResource(R.string.site_info_title),
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 AnimatedContent(
                     targetState = addressBarText,
