@@ -3292,4 +3292,8 @@
     <string name="menu_element_zapper">Element zapper</string>
     <string name="element_zapper_hint">Tap any element to hide</string>
     <string name="element_zapper_done">Done</string>
+    <string name="toolbar_floating_bottom_bar_title">Floating glass bottom bar</string>
+    <string name="toolbar_floating_bottom_bar_summary">Detached Liquid Glass capsule with a customizable floating action circle</string>
+    <string name="toolbar_floating_btn_tap_title">Floating button (tap)</string>
+    <string name="toolbar_floating_btn_long_press_title">Floating button (long press)</string>
 </resources>

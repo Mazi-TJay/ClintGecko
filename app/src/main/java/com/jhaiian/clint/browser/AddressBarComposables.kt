@@ -121,6 +121,98 @@ import com.jhaiian.clint.translation.EmptyPageTranslationState
 import com.jhaiian.clint.ui.status.formatCompactCount
 import com.jhaiian.clint.util.stripUrlForDisplay
 
+internal fun MainActivity.executeToolbarSlotAction(action: ToolbarSlotAction, onHomeClick: () -> Unit) {
+    when (action) {
+        ToolbarSlotAction.HOME -> onHomeClick()
+        ToolbarSlotAction.DOWNLOADS -> onMenuDownloads()
+        ToolbarSlotAction.BOOKMARKS -> onMenuBookmarks()
+        ToolbarSlotAction.HISTORY -> onMenuHistory()
+        ToolbarSlotAction.NEW_TAB -> if (uiState.isIncognito) onNewIncognitoTab() else onNewTab()
+        ToolbarSlotAction.RELOAD -> navRefreshOrStop()
+        ToolbarSlotAction.SHARE -> onMenuShare()
+        ToolbarSlotAction.BACK -> navGoBack()
+        ToolbarSlotAction.FORWARD -> navGoForward()
+        ToolbarSlotAction.INCOGNITO -> switchToTabMode(!uiState.isIncognito)
+        ToolbarSlotAction.NONE -> Unit
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun FloatingGlassActionCircle(
+    activity: MainActivity,
+    tapAction: ToolbarSlotAction,
+    longPressAction: ToolbarSlotAction,
+    onHomeClick: () -> Unit,
+    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
+) {
+    val iconRes = tapAction.iconRes() ?: return
+    val colors = LocalClintColors.current
+    val haptic = LocalHapticFeedback.current
+    val isDownloads = tapAction == ToolbarSlotAction.DOWNLOADS
+    val activeDlCount = if (isDownloads) com.jhaiian.clint.downloads.ClintDownloadManager.activeCount() else 0
+    val rimBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+        listOf(
+            androidx.compose.ui.graphics.Color.White.copy(alpha = if (colors.isLight) 0.65f else 0.34f),
+            androidx.compose.ui.graphics.Color.White.copy(alpha = if (colors.isLight) 0.16f else 0.08f)
+        )
+    )
+    Box(modifier = modifier.size(size)) {
+        Surface(
+            shape = CircleShape,
+            color = colors.surface.copy(alpha = if (colors.isLight) 0.88f else 0.76f),
+            border = BorderStroke(1.dp, rimBrush),
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CircleShape)
+                .combinedClickable(
+                    onClick = { activity.executeToolbarSlotAction(tapAction, onHomeClick) },
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (longPressAction != ToolbarSlotAction.NONE) {
+                            activity.executeToolbarSlotAction(longPressAction, onHomeClick)
+                        } else if (isDownloads) {
+                            val i = android.content.Intent(activity, com.jhaiian.clint.settings.SettingsActivity::class.java)
+                                .putExtra("destination", "downloads")
+                            activity.startActivity(i)
+                        }
+                    }
+                )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = stringResource(tapAction.titleRes()),
+                    tint = colors.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        if (activeDlCount > 0) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 2.dp)
+                    .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary)
+                    .padding(horizontal = 3.dp)
+            ) {
+                Text(
+                    text = if (activeDlCount > 99) "99+" else activeDlCount.toString(),
+                    color = colors.onPrimary,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 10.sp
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ToolbarSlotActionButton(
@@ -135,23 +227,7 @@ private fun ToolbarSlotActionButton(
     val haptic = LocalHapticFeedback.current
     val isDownloads = action == ToolbarSlotAction.DOWNLOADS
     val activeDlCount = if (isDownloads) com.jhaiian.clint.downloads.ClintDownloadManager.activeCount() else 0
-    val onClick: () -> Unit = when (action) {
-        ToolbarSlotAction.HOME -> onHomeClick
-        ToolbarSlotAction.DOWNLOADS -> { { activity.onMenuDownloads() } }
-        ToolbarSlotAction.BOOKMARKS -> { { activity.onMenuBookmarks() } }
-        ToolbarSlotAction.HISTORY -> { { activity.onMenuHistory() } }
-        ToolbarSlotAction.NEW_TAB -> {
-            {
-                if (activity.uiState.isIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
-            }
-        }
-        ToolbarSlotAction.RELOAD -> { { activity.navRefreshOrStop() } }
-        ToolbarSlotAction.SHARE -> { { activity.onMenuShare() } }
-        ToolbarSlotAction.BACK -> { { activity.navGoBack() } }
-        ToolbarSlotAction.FORWARD -> { { activity.navGoForward() } }
-        ToolbarSlotAction.INCOGNITO -> { { activity.switchToTabMode(!activity.uiState.isIncognito) } }
-        ToolbarSlotAction.NONE -> { {} }
-    }
+    val onClick: () -> Unit = { activity.executeToolbarSlotAction(action, onHomeClick) }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -223,6 +299,7 @@ internal fun AddressBarRow(
     onHomeClick: () -> Unit = {},
     openTabsSwipeDirection: Int = 0,
     isBottomBar: Boolean = false,
+    floatingGlass: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalClintColors.current
@@ -262,8 +339,14 @@ internal fun AddressBarRow(
             swipeDirection = 0
         }
     }
+    val vPad = if (floatingGlass) 4.dp else if (activity.uiState.toolbarLayout.compact) 3.dp else 6.dp
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (activity.uiState.toolbarLayout.compact) 3.dp else 6.dp),
+        modifier = modifier.fillMaxWidth().padding(
+            start = if (floatingGlass) 6.dp else 8.dp,
+            end = if (floatingGlass) 4.dp else 8.dp,
+            top = vPad,
+            bottom = vPad
+        ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isIncognito) {
@@ -275,16 +358,23 @@ internal fun AddressBarRow(
             )
         }
         val homeAction = activity.uiState.toolbarLayout.homeSlotAction
-        val showHomeSlot = showHomeButton && homeAction != ToolbarSlotAction.NONE
+        val showHomeSlot = !floatingGlass && showHomeButton && homeAction != ToolbarSlotAction.NONE
         if (showHomeSlot && !homeButtonOnRight) {
             ToolbarSlotActionButton(activity, homeAction, onHomeClick, modifier = Modifier.padding(end = 6.dp))
         }
         Surface(
-            color = colors.addressBarColor,
-            shape = searchBarShape(activity.uiState.toolbarLayout.searchShape),
+            color = if (floatingGlass) colors.addressBarColor.copy(alpha = if (colors.isLight) 0.72f else 0.56f) else colors.addressBarColor,
+            shape = if (floatingGlass) CircleShape else searchBarShape(activity.uiState.toolbarLayout.searchShape),
+            border = if (floatingGlass) BorderStroke(0.75.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (colors.isLight) 0.45f else 0.16f)) else null,
             modifier = Modifier
                 .weight(1f)
-                .height(if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
+                .height(
+                    if (floatingGlass) {
+                        if (activity.uiState.toolbarLayout.compact) 36.dp else 40.dp
+                    } else {
+                        if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp
+                    }
+                )
                 .combinedClickable(
                     onClick = onAddressBarClick,
                     onLongClick = {
@@ -551,15 +641,17 @@ internal fun AddressBarRow(
                     if (!isIncognito) ProfileToolbarButton(activity)
                 }
                 ToolbarButton.DOWNLOADS -> {
-                    val dlAction = activity.uiState.toolbarLayout.downloadsSlotAction
-                    if (dlAction != ToolbarSlotAction.NONE) {
-                        ToolbarSlotActionButton(
-                            activity = activity,
-                            action = dlAction,
-                            onHomeClick = onHomeClick,
-                            isPrimaryTint = dlAction == ToolbarSlotAction.DOWNLOADS,
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
+                    if (!floatingGlass) {
+                        val dlAction = activity.uiState.toolbarLayout.downloadsSlotAction
+                        if (dlAction != ToolbarSlotAction.NONE) {
+                            ToolbarSlotActionButton(
+                                activity = activity,
+                                action = dlAction,
+                                onHomeClick = onHomeClick,
+                                isPrimaryTint = dlAction == ToolbarSlotAction.DOWNLOADS,
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
                     }
                 }
                 ToolbarButton.TAB_COUNT -> {

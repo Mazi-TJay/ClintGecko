@@ -98,6 +98,9 @@ class ToolbarCustomizationUiState(layout: ToolbarLayout) {
     var progressStyle by mutableStateOf(PROGRESS_CLASSIC)
     var homeSlotAction by mutableStateOf(ToolbarSlotAction.HOME)
     var downloadsSlotAction by mutableStateOf(ToolbarSlotAction.DOWNLOADS)
+    var floatingBottomBar by mutableStateOf(true)
+    var floatingActionTap by mutableStateOf(ToolbarSlotAction.DOWNLOADS)
+    var floatingActionLongPress by mutableStateOf(ToolbarSlotAction.HOME)
 
     init {
         load(layout)
@@ -119,6 +122,9 @@ class ToolbarCustomizationUiState(layout: ToolbarLayout) {
         progressStyle = layout.progressStyle
         homeSlotAction = layout.homeSlotAction
         downloadsSlotAction = layout.downloadsSlotAction
+        floatingBottomBar = layout.floatingBottomBar
+        floatingActionTap = layout.floatingActionTap
+        floatingActionLongPress = layout.floatingActionLongPress
     }
 
     fun toLayout() = ToolbarLayout(
@@ -132,7 +138,10 @@ class ToolbarCustomizationUiState(layout: ToolbarLayout) {
         searchShape,
         progressStyle,
         homeSlotAction,
-        downloadsSlotAction
+        downloadsSlotAction,
+        floatingBottomBar,
+        floatingActionTap,
+        floatingActionLongPress
     )
 
     fun toggleHidden(button: ToolbarButton) {
@@ -241,6 +250,24 @@ fun ToolbarCustomizationScreen(
                     },
                     onDismiss = { dialog = null }
                 )
+                "floatingTap" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.toolbar_floating_btn_tap_title), options = slotOptions, current = state.floatingActionTap.id,
+                    onConfirm = { picked ->
+                        state.floatingActionTap = ToolbarSlotAction.fromId(picked) ?: ToolbarSlotAction.DOWNLOADS
+                        dialog = null
+                        onChanged()
+                    },
+                    onDismiss = { dialog = null }
+                )
+                "floatingLongPress" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.toolbar_floating_btn_long_press_title), options = slotOptions, current = state.floatingActionLongPress.id,
+                    onConfirm = { picked ->
+                        state.floatingActionLongPress = ToolbarSlotAction.fromId(picked) ?: ToolbarSlotAction.HOME
+                        dialog = null
+                        onChanged()
+                    },
+                    onDismiss = { dialog = null }
+                )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AdaptiveWidthContainer(maxContentWidth) {
@@ -263,6 +290,24 @@ fun ToolbarCustomizationScreen(
                             ) {
                                 state.compact = !state.compact
                                 onRestartRequired { state.compact = !state.compact }
+                            }
+                            ToggleRow(
+                                title = stringResource(R.string.toolbar_floating_bottom_bar_title),
+                                summary = stringResource(R.string.toolbar_floating_bottom_bar_summary),
+                                checked = state.floatingBottomBar
+                            ) {
+                                state.floatingBottomBar = !state.floatingBottomBar
+                                onChanged()
+                            }
+                            if (state.floatingBottomBar) {
+                                ChoiceRow(
+                                    title = stringResource(R.string.toolbar_floating_btn_tap_title),
+                                    value = slotOptions.first { it.first == state.floatingActionTap.id }.second
+                                ) { dialog = "floatingTap" }
+                                ChoiceRow(
+                                    title = stringResource(R.string.toolbar_floating_btn_long_press_title),
+                                    value = slotOptions.first { it.first == state.floatingActionLongPress.id }.second
+                                ) { dialog = "floatingLongPress" }
                             }
                         }
 

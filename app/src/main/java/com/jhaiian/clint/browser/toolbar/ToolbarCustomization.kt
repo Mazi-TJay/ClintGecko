@@ -185,7 +185,10 @@ data class ToolbarLayout(
     val searchShape: String = HOMEPAGE_SHAPE_PILL,
     val progressStyle: String = PROGRESS_CLASSIC,
     val homeSlotAction: ToolbarSlotAction = ToolbarSlotAction.HOME,
-    val downloadsSlotAction: ToolbarSlotAction = ToolbarSlotAction.DOWNLOADS
+    val downloadsSlotAction: ToolbarSlotAction = ToolbarSlotAction.DOWNLOADS,
+    val floatingBottomBar: Boolean = true,
+    val floatingActionTap: ToolbarSlotAction = ToolbarSlotAction.DOWNLOADS,
+    val floatingActionLongPress: ToolbarSlotAction = ToolbarSlotAction.HOME
 ) {
     val visibleButtons: List<ToolbarButton>
         get() = order.filter { !it.canHide || it !in hidden }
@@ -205,6 +208,9 @@ object ToolbarCustomizationStore {
     private const val PREF_BOTTOM_POSITION = "bottom_bar_in_bottom_position"
     const val PREF_HOME_SLOT_ACTION = "toolbar_home_slot_action"
     const val PREF_DOWNLOADS_SLOT_ACTION = "toolbar_downloads_slot_action"
+    const val PREF_FLOATING_BOTTOM_BAR = "toolbar_floating_bottom_bar"
+    const val PREF_FLOATING_ACTION_TAP = "toolbar_floating_action_tap"
+    const val PREF_FLOATING_ACTION_LONG_PRESS = "toolbar_floating_action_long_press"
 
     const val MIN_BOTTOM_ACTIONS = 3
     const val MAX_BOTTOM_ACTIONS = 6
@@ -212,7 +218,8 @@ object ToolbarCustomizationStore {
     fun isLayoutKey(key: String?): Boolean = key == PREF_ORDER || key == PREF_HIDDEN || key == PREF_BOTTOM ||
         key == PREF_LONG_PRESS || key == PREF_COMPACT || key == PREF_LABELS || key == PREF_BOTTOM_POSITION ||
         key == PREF_SEARCH_BAR_SHAPE || key == PREF_PROGRESS_STYLE || key == PREF_HOMEPAGE_SEARCH_SHAPE ||
-        key == PREF_HOME_SLOT_ACTION || key == PREF_DOWNLOADS_SLOT_ACTION
+        key == PREF_HOME_SLOT_ACTION || key == PREF_DOWNLOADS_SLOT_ACTION ||
+        key == PREF_FLOATING_BOTTOM_BAR || key == PREF_FLOATING_ACTION_TAP || key == PREF_FLOATING_ACTION_LONG_PRESS
 
     private fun ids(prefs: SharedPreferences, key: String): List<String> =
         prefs.getString(key, null)?.split(",")?.filter { it.isNotBlank() }.orEmpty()
@@ -241,6 +248,13 @@ object ToolbarCustomizationStore {
         val downloadsSlotAction = prefs.getString(PREF_DOWNLOADS_SLOT_ACTION, null)
             ?.let { ToolbarSlotAction.fromId(it) }
             ?: ToolbarSlotAction.DOWNLOADS
+        val floatingBottomBar = prefs.getBoolean(PREF_FLOATING_BOTTOM_BAR, true)
+        val floatingActionTap = prefs.getString(PREF_FLOATING_ACTION_TAP, null)
+            ?.let { ToolbarSlotAction.fromId(it) }
+            ?: ToolbarSlotAction.DOWNLOADS
+        val floatingActionLongPress = prefs.getString(PREF_FLOATING_ACTION_LONG_PRESS, null)
+            ?.let { ToolbarSlotAction.fromId(it) }
+            ?: ToolbarSlotAction.HOME
         return ToolbarLayout(
             order,
             hidden,
@@ -252,7 +266,10 @@ object ToolbarCustomizationStore {
             resolveSearchBarShape(prefs),
             prefs.getString(PREF_PROGRESS_STYLE, null)?.takeIf { it == PROGRESS_SQUIGGLE } ?: PROGRESS_CLASSIC,
             homeSlotAction,
-            downloadsSlotAction
+            downloadsSlotAction,
+            floatingBottomBar,
+            floatingActionTap,
+            floatingActionLongPress
         )
     }
 
@@ -269,6 +286,9 @@ object ToolbarCustomizationStore {
             .putString(PREF_PROGRESS_STYLE, layout.progressStyle)
             .putString(PREF_HOME_SLOT_ACTION, layout.homeSlotAction.id)
             .putString(PREF_DOWNLOADS_SLOT_ACTION, layout.downloadsSlotAction.id)
+            .putBoolean(PREF_FLOATING_BOTTOM_BAR, layout.floatingBottomBar)
+            .putString(PREF_FLOATING_ACTION_TAP, layout.floatingActionTap.id)
+            .putString(PREF_FLOATING_ACTION_LONG_PRESS, layout.floatingActionLongPress.id)
             .putBoolean("show_home_button", layout.homeSlotAction != ToolbarSlotAction.NONE)
             .apply()
     }
@@ -278,7 +298,9 @@ object ToolbarCustomizationStore {
             .remove(PREF_ORDER).remove(PREF_HIDDEN).remove(PREF_BOTTOM).remove(PREF_LONG_PRESS)
             .remove(PREF_COMPACT).remove(PREF_LABELS).remove(PREF_BOTTOM_POSITION)
             .remove(PREF_SEARCH_BAR_SHAPE).remove(PREF_PROGRESS_STYLE).remove(PREF_HOMEPAGE_SEARCH_SHAPE)
-            .remove(PREF_HOME_SLOT_ACTION).remove(PREF_DOWNLOADS_SLOT_ACTION).remove("show_home_button")
+            .remove(PREF_HOME_SLOT_ACTION).remove(PREF_DOWNLOADS_SLOT_ACTION)
+            .remove(PREF_FLOATING_BOTTOM_BAR).remove(PREF_FLOATING_ACTION_TAP).remove(PREF_FLOATING_ACTION_LONG_PRESS)
+            .remove("show_home_button")
             .apply()
     }
 }

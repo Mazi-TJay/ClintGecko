@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.listscreen.ListMenuItem
@@ -61,46 +62,46 @@ fun TabMenuOverflowMenu(
         expanded = expanded,
         onDismissRequest = onDismiss
     ) {
-        ListMenuItem(Icons.Filled.Add, stringResource(R.string.new_tab), checked = false) {
+        ListMenuItem(painterResource(R.drawable.pui_ic_add), stringResource(R.string.new_tab), checked = false) {
             onDismiss(); onNewTab()
         }
-        ListMenuItem(Icons.Filled.VisibilityOff, stringResource(R.string.new_incognito_tab), checked = false) {
+        ListMenuItem(painterResource(R.drawable.pui_ic_incognito), stringResource(R.string.new_incognito_tab), checked = false) {
             onDismiss(); onNewIncognitoTab()
         }
         if (showProfileTab) {
-            ListMenuItem(Icons.Filled.AccountCircle, stringResource(R.string.profiles_switch), checked = false) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_profile), stringResource(R.string.profiles_switch), checked = false) {
                 onDismiss(); onNewProfileTab()
             }
         }
         if (onNewTabGroup != null) {
-            ListMenuItem(Icons.Filled.CreateNewFolder, stringResource(R.string.tab_group_new), checked = false) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_folder_add), stringResource(R.string.tab_group_new), checked = false) {
                 onDismiss(); onNewTabGroup()
             }
         }
-        ListMenuItem(Icons.Filled.Close, stringResource(R.string.tab_menu_close_all_tabs), checked = false) {
+        ListMenuItem(painterResource(R.drawable.pui_ic_close), stringResource(R.string.tab_menu_close_all_tabs), checked = false) {
             onDismiss(); onCloseAllTabs()
         }
         onCloseDuplicates?.let { action ->
-            ListMenuItem(Icons.Filled.FilterNone, stringResource(R.string.tab_menu_close_duplicates), checked = false) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_copy), stringResource(R.string.tab_menu_close_duplicates), checked = false) {
                 onDismiss(); action()
             }
         }
         onSortTabs?.let { action ->
-            ListMenuItem(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.tab_menu_sort_tabs), checked = false) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_sort), stringResource(R.string.tab_menu_sort_tabs), checked = false) {
                 onDismiss(); action()
             }
         }
         onGroupBySite?.let { action ->
-            ListMenuItem(Icons.Filled.Language, stringResource(R.string.tab_menu_group_by_site), checked = false) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_globe), stringResource(R.string.tab_menu_group_by_site), checked = false) {
                 onDismiss(); action()
             }
         }
         onRecentlyClosed?.let { action ->
-            ListMenuItem(Icons.Filled.History, stringResource(R.string.tab_menu_recently_closed), checked = false) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_history), stringResource(R.string.tab_menu_recently_closed), checked = false) {
                 onDismiss(); action()
             }
         }
-        ListMenuItem(Icons.Filled.SelectAll, stringResource(R.string.tab_menu_select_mode_desc), checked = false) {
+        ListMenuItem(painterResource(R.drawable.pui_ic_select_all), stringResource(R.string.tab_menu_select_mode_desc), checked = false) {
             onDismiss(); onSelectTabs()
         }
         if (onCollapseAllGroups != null || onExpandAllGroups != null || onToggleGroupBar != null || onToggleListView != null || onSelectViewMode != null || onToggleButtonsAtBottom != null || onToggleTabsAtBottom != null) {
@@ -117,23 +118,23 @@ fun TabMenuOverflowMenu(
             }
         }
         onToggleGroupBar?.let { action ->
-            ListMenuItem(Icons.Filled.Tab, stringResource(R.string.tab_group_bar_show), checked = showGroupBar) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_tab), stringResource(R.string.tab_group_bar_show), checked = showGroupBar) {
                 onDismiss(); action()
             }
         }
         if (onSelectViewMode != null && viewMode != null) {
-            ListMenuItem(Icons.Filled.GridView, stringResource(R.string.tab_menu_grid_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.GRID) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_grid), stringResource(R.string.tab_menu_grid_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.GRID) {
                 onDismiss(); onSelectViewMode(com.jhaiian.clint.tabs.TabViewMode.GRID)
             }
-            ListMenuItem(Icons.AutoMirrored.Filled.ViewList, stringResource(R.string.tab_menu_list_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.LIST) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_list), stringResource(R.string.tab_menu_list_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.LIST) {
                 onDismiss(); onSelectViewMode(com.jhaiian.clint.tabs.TabViewMode.LIST)
             }
-            ListMenuItem(Icons.Filled.ViewCarousel, stringResource(R.string.tab_menu_deck_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.DECK) {
+            ListMenuItem(painterResource(R.drawable.pui_ic_deck), stringResource(R.string.tab_menu_deck_view), checked = viewMode == com.jhaiian.clint.tabs.TabViewMode.DECK) {
                 onDismiss(); onSelectViewMode(com.jhaiian.clint.tabs.TabViewMode.DECK)
             }
         } else {
             onToggleListView?.let { action ->
-                ListMenuItem(Icons.AutoMirrored.Filled.ViewList, stringResource(R.string.tab_menu_list_view), checked = listView) {
+                ListMenuItem(painterResource(R.drawable.pui_ic_list), stringResource(R.string.tab_menu_list_view), checked = listView) {
                     onDismiss(); action()
                 }
             }

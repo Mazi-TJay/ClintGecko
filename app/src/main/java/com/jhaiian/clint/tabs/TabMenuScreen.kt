@@ -84,6 +84,7 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -419,7 +420,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         val groupCounts = tabs.groupingBy { it.groupId ?: "" }.eachCount()
         val activeGroupId = tabs.firstOrNull { it.id == activeTabId }?.groupId
 
-        LaunchedEffect(scrollToGroupId, renderList.size) {
+        LaunchedEffect(scrollToGroupId, renderList.size, viewMode) {
+            if (viewMode == TabViewMode.DECK) return@LaunchedEffect
             val target = scrollToGroupId ?: return@LaunchedEffect
             val index = renderList.indexOfFirst { it.key == groupHeaderKey(target) }
             if (index >= 0) gridState.animateScrollToItem(index)
@@ -691,6 +693,9 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     }
                     TabDeckView(
                         tabs = deckTabs,
+                        groups = groups.toList(),
+                        scrollToGroupId = scrollToGroupId,
+                        onScrolledToGroup = { scrollToGroupId = null },
                         activeTabId = activeTabId,
                         glassEnabled = glassEnabled,
                         onSelect = { id -> openTab(id) },
@@ -1042,7 +1047,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                     selected = false,
                                     onClick = { uiState.selectAll(tabs.map { it.id }) }
                                 ) {
-                                    Icon(Icons.Filled.SelectAll, contentDescription = stringResource(R.string.tab_menu_select_all))
+                                    Icon(painterResource(R.drawable.pui_ic_select_all), contentDescription = stringResource(R.string.tab_menu_select_all), modifier = Modifier.size(22.dp))
                                 }
                             }
                         } else {
@@ -1054,9 +1059,9 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                 recenter = true,
                                 fabIcon = {
                                     Icon(
-                                        Icons.Filled.Add,
+                                        painterResource(R.drawable.pui_ic_add),
                                         contentDescription = stringResource(R.string.new_tab),
-                                        modifier = Modifier.fillMaxSize()
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 },
                                 modifier = Modifier
@@ -1067,14 +1072,14 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                     selected = false,
                                     onClick = { activity.onNewIncognitoTab(); onDismiss() }
                                 ) {
-                                    Icon(Icons.Filled.VisibilityOff, contentDescription = stringResource(R.string.new_incognito_tab))
+                                    Icon(painterResource(R.drawable.pui_ic_incognito), contentDescription = stringResource(R.string.new_incognito_tab), modifier = Modifier.size(22.dp))
                                 }
                                 if (groupsEnabled) {
                                     GlassToolbarItem(
                                         selected = false,
                                         onClick = { editorRequest = TabGroupEditorRequest.CreateWithNewTab(false) }
                                     ) {
-                                        Icon(Icons.Filled.CreateNewFolder, contentDescription = stringResource(R.string.tab_group_new))
+                                        Icon(painterResource(R.drawable.pui_ic_folder_add), contentDescription = stringResource(R.string.tab_group_new), modifier = Modifier.size(22.dp))
                                     }
                                 }
                                 GlassToolbarItem(
@@ -1093,19 +1098,22 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                     }
                                 ) {
                                     Icon(
-                                        when (viewMode) {
-                                            TabViewMode.GRID -> Icons.Filled.ViewAgenda
-                                            TabViewMode.LIST -> Icons.Filled.GridView
-                                            TabViewMode.DECK -> Icons.Filled.GridView
-                                        },
-                                        contentDescription = stringResource(R.string.tab_menu_list_view)
+                                        painterResource(
+                                            when (viewMode) {
+                                                TabViewMode.GRID -> R.drawable.pui_ic_list
+                                                TabViewMode.LIST -> R.drawable.pui_ic_deck
+                                                TabViewMode.DECK -> R.drawable.pui_ic_grid
+                                            }
+                                        ),
+                                        contentDescription = stringResource(R.string.tab_menu_list_view),
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                                 GlassToolbarItem(
                                     selected = false,
                                     onClick = { searchActive = true }
                                 ) {
-                                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_menu_search_hint))
+                                    Icon(painterResource(R.drawable.pui_ic_search), contentDescription = stringResource(R.string.tab_menu_search_hint), modifier = Modifier.size(22.dp))
                                 }
                             }
                         }

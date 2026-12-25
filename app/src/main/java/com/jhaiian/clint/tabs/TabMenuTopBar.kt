@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -116,7 +118,7 @@ internal fun TabMenuTopBar(
             }
             if (!selectionMode) {
                 IconButton(onClick = onOpenSearch) {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.tab_menu_search_hint), tint = colors.primary)
+                    Icon(painterResource(R.drawable.pui_ic_search), contentDescription = stringResource(R.string.tab_menu_search_hint), tint = colors.primary, modifier = Modifier.size(22.dp))
                 }
             }
             AnimatedContent(
@@ -126,7 +128,7 @@ internal fun TabMenuTopBar(
             ) { inSelectionMode ->
                 Box {
                     IconButton(onClick = { overflowMenuExpanded = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.tab_menu_overflow_desc), tint = colors.primary)
+                        Icon(painterResource(R.drawable.pui_ic_more), contentDescription = stringResource(R.string.tab_menu_overflow_desc), tint = colors.primary, modifier = Modifier.size(22.dp))
                     }
                     if (inSelectionMode) {
                         TabSelectionOverflowMenu(

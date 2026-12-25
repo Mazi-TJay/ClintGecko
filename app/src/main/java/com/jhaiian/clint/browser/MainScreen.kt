@@ -785,7 +785,15 @@ private fun BottomToolbar(
 ) {
     val colors = LocalClintColors.current
     val density = LocalDensity.current
+    val layout = state.toolbarLayout
+    val floating = layout.floatingBottomBar
     val shrinkPill = state.scrollHideMode == "shrink_pill" && !state.isHomePage
+    val rimBrush = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = if (colors.isLight) 0.65f else 0.34f),
+            Color.White.copy(alpha = if (colors.isLight) 0.16f else 0.08f)
+        )
+    )
     val toolbarContent: @Composable (Modifier) -> Unit = { colMod ->
         Column(
             modifier = colMod
@@ -797,33 +805,85 @@ private fun BottomToolbar(
                         activity.updateMainContentInsets()
                     }
                 }
-                .background(colors.surface)
-                .padding(bottom = with(density) { bottomPaddingPx.toDp() })
+                .then(if (floating) Modifier else Modifier.background(colors.surface))
+                .padding(bottom = with(density) { bottomPaddingPx.toDp() } + if (floating) 10.dp else 0.dp)
         ) {
-            PageLoadProgress(state)
+            if (!floating) PageLoadProgress(state)
             if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
             if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
-            AddressBarRow(
-                activity = activity,
-                isIncognito = state.isIncognito,
-                addressBarText = state.addressBarTextBottom,
-                isSecure = state.addressBarSecureBottom,
-                tabCountText = state.tabCountText,
-                isMediaCaptureEnabled = state.isMediaCaptureEnabled,
-                activeTabId = state.activeTabId,
-                onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
-                onTabCountClick = onTabCountClick,
-                onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
-                showHomeButton = state.showHomeButton,
-                homeButtonOnRight = state.homeButtonOnRight,
-                stripUrlScheme = state.stripUrlScheme,
-                onHomeClick = { activity.navGoHome() },
-                onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
-                onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
-                openTabsSwipeDirection = -1,
-                isBottomBar = true
-            )
-            if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
+            if (floating) {
+                if (state.isPageLoading) {
+                    Box(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
+                        PageLoadProgress(state)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.surface.copy(alpha = if (colors.isLight) 0.88f else 0.76f),
+                        border = BorderStroke(1.dp, rimBrush),
+                        shadowElevation = 10.dp,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        AddressBarRow(
+                            activity = activity,
+                            isIncognito = state.isIncognito,
+                            addressBarText = state.addressBarTextBottom,
+                            isSecure = state.addressBarSecureBottom,
+                            tabCountText = state.tabCountText,
+                            isMediaCaptureEnabled = state.isMediaCaptureEnabled,
+                            activeTabId = state.activeTabId,
+                            onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
+                            onTabCountClick = onTabCountClick,
+                            onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
+                            showHomeButton = state.showHomeButton,
+                            homeButtonOnRight = state.homeButtonOnRight,
+                            stripUrlScheme = state.stripUrlScheme,
+                            onHomeClick = { activity.navGoHome() },
+                            onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
+                            onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
+                            openTabsSwipeDirection = -1,
+                            isBottomBar = true,
+                            floatingGlass = true
+                        )
+                    }
+                    if (layout.floatingActionTap != com.jhaiian.clint.browser.toolbar.ToolbarSlotAction.NONE) {
+                        FloatingGlassActionCircle(
+                            activity = activity,
+                            tapAction = layout.floatingActionTap,
+                            longPressAction = layout.floatingActionLongPress,
+                            onHomeClick = { activity.navGoHome() },
+                            size = if (layout.compact) 46.dp else 52.dp
+                        )
+                    }
+                }
+            } else {
+                AddressBarRow(
+                    activity = activity,
+                    isIncognito = state.isIncognito,
+                    addressBarText = state.addressBarTextBottom,
+                    isSecure = state.addressBarSecureBottom,
+                    tabCountText = state.tabCountText,
+                    isMediaCaptureEnabled = state.isMediaCaptureEnabled,
+                    activeTabId = state.activeTabId,
+                    onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
+                    onTabCountClick = onTabCountClick,
+                    onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
+                    showHomeButton = state.showHomeButton,
+                    homeButtonOnRight = state.homeButtonOnRight,
+                    stripUrlScheme = state.stripUrlScheme,
+                    onHomeClick = { activity.navGoHome() },
+                    onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
+                    onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
+                    openTabsSwipeDirection = -1,
+                    isBottomBar = true
+                )
+            }
+            if (layout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
         }
     }
     if (shrinkPill) {
